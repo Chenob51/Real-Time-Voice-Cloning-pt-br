@@ -13,7 +13,7 @@ from toolbox.utterance import Utterance
 from vocoder import inference as vocoder
 
 
-# Use this directory structure for your datasets, or modify it to fit your needs
+# Use esta estrutura de diretório para seus conjuntos de dados, ou modifique-a para atender às suas necessidades
 recognized_datasets = [
     "LibriSpeech/dev-clean",
     "LibriSpeech/dev-other",
@@ -37,7 +37,7 @@ recognized_datasets = [
     "VCTK-Corpus/wav48",
 ]
 
-# Maximum of generated wavs to keep on memory
+# Máximo de wavs gerados para manter na memória
 MAX_WAVS = 15
 
 
@@ -54,14 +54,14 @@ class Toolbox:
         self.waves_count = 0
         self.waves_namelist = []
 
-        # Check for webrtcvad (enables removal of silences in vocoder output)
+        # Verifica por webrtcvad (permite a remoção de silêncios na saída do vocoder)
         try:
             import webrtcvad
             self.trim_silences = True
         except:
             self.trim_silences = False
 
-        # Initialize the events and the interface
+        # Inicializa os eventos e a interface
         self.ui = UI()
         self.reset_ui(models_dir, seed)
         self.setup_events()
@@ -69,10 +69,10 @@ class Toolbox:
 
     def excepthook(self, exc_type, exc_value, exc_tb):
         traceback.print_exception(exc_type, exc_value, exc_tb)
-        self.ui.log("Exception: %s" % exc_value)
+        self.ui.log("Exceção: %s" % exc_value)
 
     def setup_events(self):
-        # Dataset, speaker and utterance selection
+        # Seleção de conjunto de dados, locutor e enunciado
         self.ui.browser_load_button.clicked.connect(lambda: self.load_from_browser())
         random_func = lambda level: lambda: self.ui.populate_browser(self.datasets_root,
                                                                      recognized_datasets,
@@ -83,14 +83,14 @@ class Toolbox:
         self.ui.dataset_box.currentIndexChanged.connect(random_func(1))
         self.ui.speaker_box.currentIndexChanged.connect(random_func(2))
 
-        # Model selection
+        # Seleção de modelo
         self.ui.encoder_box.currentIndexChanged.connect(self.init_encoder)
         def func():
             self.synthesizer = None
         self.ui.synthesizer_box.currentIndexChanged.connect(func)
         self.ui.vocoder_box.currentIndexChanged.connect(self.init_vocoder)
 
-        # Utterance selection
+        # Seleção de enunciado
         func = lambda: self.load_from_browser(self.ui.browse_file())
         self.ui.browser_browse_button.clicked.connect(func)
         func = lambda: self.ui.draw_utterance(self.ui.selected_utterance, "current")
@@ -100,24 +100,24 @@ class Toolbox:
         self.ui.stop_button.clicked.connect(self.ui.stop)
         self.ui.record_button.clicked.connect(self.record)
 
-        #Audio
+        # Áudio
         self.ui.setup_audio_devices(Synthesizer.sample_rate)
 
-        #Wav playback & save
+        # Reprodução e salvamento de Wav
         func = lambda: self.replay_last_wav()
         self.ui.replay_wav_button.clicked.connect(func)
         func = lambda: self.export_current_wave()
         self.ui.export_wav_button.clicked.connect(func)
         self.ui.waves_cb.currentIndexChanged.connect(self.set_current_wav)
 
-        # Generation
+        # Geração
         func = lambda: self.synthesize() or self.vocode()
         self.ui.generate_button.clicked.connect(func)
         self.ui.synthesize_button.clicked.connect(self.synthesize)
         self.ui.vocode_button.clicked.connect(self.vocode)
         self.ui.random_seed_checkbox.clicked.connect(self.update_seed_textbox)
 
-        # UMAP legend
+        # Legenda UMAP
         self.ui.clear_button.clicked.connect(self.clear_utterances)
 
     def set_current_wav(self, index):
@@ -141,9 +141,9 @@ class Toolbox:
                          self.ui.current_speaker_name,
                          self.ui.current_utterance_name)
             name = str(fpath.relative_to(self.datasets_root))
-            speaker_name = self.ui.current_dataset_name + '_' + self.ui.current_speaker_name
+            speaker_name = self.ui.current_dataset_name + \'_\' + self.ui.current_speaker_name
 
-            # Select the next utterance
+            # Seleciona o próximo enunciado
             if self.ui.auto_next_checkbox.isChecked():
                 self.ui.browser_select_next()
         elif fpath == "":
@@ -152,10 +152,10 @@ class Toolbox:
             name = fpath.name
             speaker_name = fpath.parent.name
 
-        # Get the wav from the disk. We take the wav with the vocoder/synthesizer format for
-        # playback, so as to have a fair comparison with the generated audio
+        # Obtém o wav do disco. Pegamos o wav com o formato vocoder/sintetizador para
+        # reprodução, para ter uma comparação justa com o áudio gerado
         wav = Synthesizer.load_preprocess_wav(fpath)
-        self.ui.log("Loaded %s" % name)
+        self.ui.log("Carregado %s" % name)
 
         self.add_real_utterance(wav, name, speaker_name)
 
@@ -170,22 +170,22 @@ class Toolbox:
         self.add_real_utterance(wav, name, speaker_name)
 
     def add_real_utterance(self, wav, name, speaker_name):
-        # Compute the mel spectrogram
+        # Calcula o espectrograma mel
         spec = Synthesizer.make_spectrogram(wav)
         self.ui.draw_spec(spec, "current")
 
-        # Compute the embedding
+        # Calcula o embedding
         if not encoder.is_loaded():
             self.init_encoder()
         encoder_wav = encoder.preprocess_wav(wav)
         embed, partial_embeds, _ = encoder.embed_utterance(encoder_wav, return_partials=True)
 
-        # Add the utterance
+        # Adiciona o enunciado
         utterance = Utterance(name, speaker_name, wav, spec, embed, partial_embeds, False)
         self.utterances.add(utterance)
         self.ui.register_utterance(utterance)
 
-        # Plot it
+        # Plota
         self.ui.draw_embed(embed, name, "current")
         self.ui.draw_umap_projections(self.utterances)
 
@@ -194,10 +194,10 @@ class Toolbox:
         self.ui.draw_umap_projections(self.utterances)
 
     def synthesize(self):
-        self.ui.log("Generating the mel spectrogram...")
+        self.ui.log("Gerando o espectrograma mel...")
         self.ui.set_loading(1)
 
-        # Update the synthesizer random seed
+        # Atualiza a semente aleatória do sintetizador
         if self.ui.random_seed_checkbox.isChecked():
             seed = int(self.ui.seed_textbox.text())
             self.ui.populate_gen_options(seed, self.trim_silences)
@@ -207,7 +207,7 @@ class Toolbox:
         if seed is not None:
             torch.manual_seed(seed)
 
-        # Synthesize the spectrogram
+        # Sintetiza o espectrograma
         if self.synthesizer is None or seed is not None:
             self.init_synthesizer()
 
@@ -226,7 +226,7 @@ class Toolbox:
         speaker_name, spec, breaks, _ = self.current_generated
         assert spec is not None
 
-        # Initialize the vocoder model and make it determinstic, if user provides a seed
+        # Inicializa o modelo vocoder e o torna determinístico, se o usuário fornecer uma semente
         if self.ui.random_seed_checkbox.isChecked():
             seed = int(self.ui.seed_textbox.text())
             self.ui.populate_gen_options(seed, self.trim_silences)
@@ -236,13 +236,13 @@ class Toolbox:
         if seed is not None:
             torch.manual_seed(seed)
 
-        # Synthesize the waveform
+        # Sintetiza a forma de onda
         if not vocoder.is_loaded() or seed is not None:
             self.init_vocoder()
 
         def vocoder_progress(i, seq_len, b_size, gen_rate):
             real_time_factor = (gen_rate / Synthesizer.sample_rate) * 1000
-            line = "Waveform generation: %d/%d (batch size: %d, rate: %.1fkHz - %.2fx real time)" \
+            line = "Geração de forma de onda: %d/%d (tamanho do lote: %d, taxa: %.1fkHz - %.2fx tempo real)" \
                    % (i * b_size, seq_len * b_size, b_size, gen_rate, real_time_factor)
             self.ui.log(line, "overwrite")
             self.ui.set_loading(i, seq_len)
@@ -250,31 +250,31 @@ class Toolbox:
             self.ui.log("")
             wav = vocoder.infer_waveform(spec, progress_callback=vocoder_progress)
         else:
-            self.ui.log("Waveform generation with Griffin-Lim... ")
+            self.ui.log("Geração de forma de onda com Griffin-Lim... ")
             wav = Synthesizer.griffin_lim(spec)
         self.ui.set_loading(0)
-        self.ui.log(" Done!", "append")
+        self.ui.log(" Concluído!", "append")
 
-        # Add breaks
+        # Adiciona quebras
         b_ends = np.cumsum(np.array(breaks) * Synthesizer.hparams.hop_size)
         b_starts = np.concatenate(([0], b_ends[:-1]))
         wavs = [wav[start:end] for start, end, in zip(b_starts, b_ends)]
         breaks = [np.zeros(int(0.15 * Synthesizer.sample_rate))] * len(breaks)
         wav = np.concatenate([i for w, b in zip(wavs, breaks) for i in (w, b)])
 
-        # Trim excessive silences
+        # Remove silêncios excessivos
         if self.ui.trim_silences_checkbox.isChecked():
             wav = encoder.preprocess_wav(wav)
 
-        # Play it
+        # Reproduz
         wav = wav / np.abs(wav).max() * 0.97
         self.ui.play(wav, Synthesizer.sample_rate)
 
-        # Name it (history displayed in combobox)
-        # TODO better naming for the combobox items?
+        # Nomeia (histórico exibido na combobox)
+        # TODO melhor nome para os itens da combobox?
         wav_name = str(self.waves_count + 1)
 
-        #Update waves combobox
+        # Atualiza a combobox de ondas
         self.waves_count += 1
         if self.waves_count > MAX_WAVS:
           self.waves_list.pop()
@@ -287,61 +287,62 @@ class Toolbox:
         self.ui.waves_cb.setCurrentIndex(0)
         self.ui.waves_cb.currentIndexChanged.connect(self.set_current_wav)
 
-        # Update current wav
+        # Atualiza o wav atual
         self.set_current_wav(0)
 
-        #Enable replay and save buttons:
+        # Habilita os botões de reprodução e salvamento:
         self.ui.replay_wav_button.setDisabled(False)
         self.ui.export_wav_button.setDisabled(False)
 
-        # Compute the embedding
-        # TODO: this is problematic with different sampling rates, gotta fix it
+        # Calcula o embedding
+        # TODO: isso é problemático com diferentes taxas de amostragem, preciso corrigir
         if not encoder.is_loaded():
             self.init_encoder()
         encoder_wav = encoder.preprocess_wav(wav)
         embed, partial_embeds, _ = encoder.embed_utterance(encoder_wav, return_partials=True)
 
-        # Add the utterance
+        # Adiciona o enunciado
         name = speaker_name + "_gen_%05d" % np.random.randint(100000)
         utterance = Utterance(name, speaker_name, wav, spec, embed, partial_embeds, True)
         self.utterances.add(utterance)
 
-        # Plot it
+        # Plota
         self.ui.draw_embed(embed, name, "generated")
         self.ui.draw_umap_projections(self.utterances)
 
     def init_encoder(self):
         model_fpath = self.ui.current_encoder_fpath
 
-        self.ui.log("Loading the encoder %s... " % model_fpath)
+        self.ui.log("Carregando o codificador %s... " % model_fpath)
         self.ui.set_loading(1)
         start = timer()
         encoder.load_model(model_fpath)
-        self.ui.log("Done (%dms)." % int(1000 * (timer() - start)), "append")
+        self.ui.log("Concluído (%dms)." % int(1000 * (timer() - start)), "append")
         self.ui.set_loading(0)
 
     def init_synthesizer(self):
         model_fpath = self.ui.current_synthesizer_fpath
 
-        self.ui.log("Loading the synthesizer %s... " % model_fpath)
+        self.ui.log("Carregando o sintetizador %s... " % model_fpath)
         self.ui.set_loading(1)
         start = timer()
         self.synthesizer = Synthesizer(model_fpath)
-        self.ui.log("Done (%dms)." % int(1000 * (timer() - start)), "append")
+        self.ui.log("Concluído (%dms)." % int(1000 * (timer() - start)), "append")
         self.ui.set_loading(0)
 
     def init_vocoder(self):
         model_fpath = self.ui.current_vocoder_fpath
-        # Case of Griffin-lim
+        # Caso de Griffin-lim
         if model_fpath is None:
             return
 
-        self.ui.log("Loading the vocoder %s... " % model_fpath)
+        self.ui.log("Carregando o vocoder %s... " % model_fpath)
         self.ui.set_loading(1)
         start = timer()
         vocoder.load_model(model_fpath)
-        self.ui.log("Done (%dms)." % int(1000 * (timer() - start)), "append")
+        self.ui.log("Concluído (%dms)." % int(1000 * (timer() - start)), "append")
         self.ui.set_loading(0)
 
     def update_seed_textbox(self):
        self.ui.update_seed_textbox()
+

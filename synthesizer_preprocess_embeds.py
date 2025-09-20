@@ -6,20 +6,21 @@ import argparse
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Creates embeddings for the synthesizer from the LibriSpeech utterances.",
+        description="Cria embeddings para o sintetizador a partir dos enunciados do LibriSpeech.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
     parser.add_argument("synthesizer_root", type=Path, help=\
-        "Path to the synthesizer training data that contains the audios and the train.txt file. "
-        "If you let everything as default, it should be <datasets_root>/SV2TTS/synthesizer/.")
+        "Caminho para os dados de treinamento do sintetizador que contêm os áudios e o arquivo train.txt. "
+        "Se você deixou tudo como padrão, deve ser <datasets_root>/SV2TTS/synthesizer/.")
     parser.add_argument("-e", "--encoder_model_fpath", type=Path,
                         default="saved_models/default/encoder.pt", help=\
-        "Path your trained encoder model.")
+        "Caminho para o seu modelo de codificador treinado.")
     parser.add_argument("-n", "--n_processes", type=int, default=4, help= \
-        "Number of parallel processes. An encoder is created for each, so you may need to lower "
-        "this value on GPUs with low memory. Set it to 1 if CUDA is unhappy.")
+        "Número de processos paralelos. Um codificador é criado para cada um, então você pode precisar diminuir "
+        "este valor em GPUs com pouca memória. Defina-o como 1 se o CUDA não estiver feliz.")
     args = parser.parse_args()
 
-    # Preprocess the dataset
+    # Pré-processa o conjunto de dados
     print_args(args, parser)
     create_embeddings(**vars(args))
+

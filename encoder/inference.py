@@ -1,6 +1,6 @@
 from encoder.params_data import *
 from encoder.model import SpeakerEncoder
-from encoder.audio import preprocess_wav   # We want to expose this function from here
+from encoder.audio import preprocess_wav   # Queremos expor esta função daqui
 from matplotlib import cm
 from encoder import audio
 from pathlib import Path
@@ -13,16 +13,16 @@ _device = None # type: torch.device
 
 def load_model(weights_fpath: Path, device=None):
     """
-    Loads the model in memory. If this function is not explicitely called, it will be run on the
-    first call to embed_frames() with the default weights file.
+    Carrega o modelo na memória. Se esta função não for explicitamente chamada, ela será executada na
+    primeira chamada para embed_frames() com o arquivo de pesos padrão.
 
-    :param weights_fpath: the path to saved model weights.
-    :param device: either a torch device or the name of a torch device (e.g. "cpu", "cuda"). The
-    model will be loaded and will run on this device. Outputs will however always be on the cpu.
-    If None, will default to your GPU if it"s available, otherwise your CPU.
+    :param weights_fpath: o caminho para os pesos do modelo salvo.
+    :param device: um dispositivo torch ou o nome de um dispositivo torch (por exemplo, "cpu", "cuda"). O
+    modelo será carregado e executado neste dispositivo. As saídas, no entanto, sempre estarão na cpu.
+    Se None, o padrão será sua GPU se estiver disponível, caso contrário, sua CPU.
     """
-    # TODO: I think the slow loading of the encoder might have something to do with the device it
-    #   was saved on. Worth investigating.
+    # TODO: Acho que o carregamento lento do codificador pode ter algo a ver com o dispositivo em que
+    #   foi salvo. Vale a pena investigar.
     global _model, _device
     if device is None:
         _device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -32,7 +32,7 @@ def load_model(weights_fpath: Path, device=None):
     checkpoint = torch.load(weights_fpath, _device)
     _model.load_state_dict(checkpoint["model_state"])
     _model.eval()
-    print("Loaded encoder \"%s\" trained to step %d" % (weights_fpath.name, checkpoint["step"]))
+    print("Codificador \"%s\" carregado e treinado até o passo %d" % (weights_fpath.name, checkpoint["step"]))
 
 
 def is_loaded():
@@ -41,14 +41,14 @@ def is_loaded():
 
 def embed_frames_batch(frames_batch):
     """
-    Computes embeddings for a batch of mel spectrogram.
+    Calcula embeddings para um lote de espectrogramas mel.
 
-    :param frames_batch: a batch mel of spectrogram as a numpy array of float32 of shape
+    :param frames_batch: um lote mel de espectrograma como um array numpy de float32 com forma
     (batch_size, n_frames, n_channels)
-    :return: the embeddings as a numpy array of float32 of shape (batch_size, model_embedding_size)
+    :return: os embeddings como um array numpy de float32 com forma (batch_size, model_embedding_size)
     """
     if _model is None:
-        raise Exception("Model was not loaded. Call load_model() before inference.")
+        raise Exception("O modelo não foi carregado. Chame load_model() antes da inferência.")
 
     frames = torch.from_numpy(frames_batch).to(_device)
     embed = _model.forward(frames).detach().cpu().numpy()
@@ -58,28 +58,28 @@ def embed_frames_batch(frames_batch):
 def compute_partial_slices(n_samples, partial_utterance_n_frames=partials_n_frames,
                            min_pad_coverage=0.75, overlap=0.5):
     """
-    Computes where to split an utterance waveform and its corresponding mel spectrogram to obtain
-    partial utterances of <partial_utterance_n_frames> each. Both the waveform and the mel
-    spectrogram slices are returned, so as to make each partial utterance waveform correspond to
-    its spectrogram. This function assumes that the mel spectrogram parameters used are those
-    defined in params_data.py.
+    Calcula onde dividir uma forma de onda de declaração e seu espectrograma mel correspondente para obter
+    declarações parciais de <partial_utterance_n_frames> cada. Tanto a forma de onda quanto as fatias do espectrograma mel
+    são retornadas, para que cada forma de onda de declaração parcial corresponda ao
+    seu espectrograma. Esta função assume que os parâmetros do espectrograma mel usados são aqueles
+    definidos em params_data.py.
 
-    The returned ranges may be indexing further than the length of the waveform. It is
-    recommended that you pad the waveform with zeros up to wave_slices[-1].stop.
+    Os intervalos retornados podem indexar além do comprimento da forma de onda. É
+    recomendado que você preencha a forma de onda com zeros até wave_slices[-1].stop.
 
-    :param n_samples: the number of samples in the waveform
-    :param partial_utterance_n_frames: the number of mel spectrogram frames in each partial
-    utterance
-    :param min_pad_coverage: when reaching the last partial utterance, it may or may not have
-    enough frames. If at least <min_pad_coverage> of <partial_utterance_n_frames> are present,
-    then the last partial utterance will be considered, as if we padded the audio. Otherwise,
-    it will be discarded, as if we trimmed the audio. If there aren't enough frames for 1 partial
-    utterance, this parameter is ignored so that the function always returns at least 1 slice.
-    :param overlap: by how much the partial utterance should overlap. If set to 0, the partial
-    utterances are entirely disjoint.
-    :return: the waveform slices and mel spectrogram slices as lists of array slices. Index
-    respectively the waveform and the mel spectrogram with these slices to obtain the partial
-    utterances.
+    :param n_samples: o número de amostras na forma de onda
+    :param partial_utterance_n_frames: o número de quadros do espectrograma mel em cada declaração
+    parcial
+    :param min_pad_coverage: ao atingir a última declaração parcial, ela pode ou não ter
+    quadros suficientes. Se pelo menos <min_pad_coverage> de <partial_utterance_n_frames> estiverem presentes,
+    então a última declaração parcial será considerada, como se tivéssemos preenchido o áudio. Caso contrário,
+    ela será descartada, como se tivéssemos cortado o áudio. Se não houver quadros suficientes para 1 declaração
+    parcial, este parâmetro é ignorado para que a função sempre retorne pelo menos 1 fatia.
+    :param overlap: o quanto a declaração parcial deve se sobrepor. Se definido como 0, as declarações
+    parciais são inteiramente disjuntas.
+    :return: as fatias da forma de onda e as fatias do espectrograma mel como listas de fatias de array. Indexe
+    respectivamente a forma de onda e o espectrograma mel com essas fatias para obter as declarações
+    parciais.
     """
     assert 0 <= overlap < 1
     assert 0 < min_pad_coverage <= 1
@@ -88,7 +88,7 @@ def compute_partial_slices(n_samples, partial_utterance_n_frames=partials_n_fram
     n_frames = int(np.ceil((n_samples + 1) / samples_per_frame))
     frame_step = max(int(np.round(partial_utterance_n_frames * (1 - overlap))), 1)
 
-    # Compute the slices
+    # Calcular as fatias
     wav_slices, mel_slices = [], []
     steps = max(1, n_frames - partial_utterance_n_frames + frame_step + 1)
     for i in range(0, steps, frame_step):
@@ -97,7 +97,7 @@ def compute_partial_slices(n_samples, partial_utterance_n_frames=partials_n_fram
         mel_slices.append(slice(*mel_range))
         wav_slices.append(slice(*wav_range))
 
-    # Evaluate whether extra padding is warranted or not
+    # Avaliar se o preenchimento extra é justificado ou não
     last_wav_range = wav_slices[-1]
     coverage = (n_samples - last_wav_range.start) / (last_wav_range.stop - last_wav_range.start)
     if coverage < min_pad_coverage and len(mel_slices) > 1:
@@ -109,24 +109,24 @@ def compute_partial_slices(n_samples, partial_utterance_n_frames=partials_n_fram
 
 def embed_utterance(wav, using_partials=True, return_partials=False, **kwargs):
     """
-    Computes an embedding for a single utterance.
+    Calcula um embedding para uma única declaração.
 
-    # TODO: handle multiple wavs to benefit from batching on GPU
-    :param wav: a preprocessed (see audio.py) utterance waveform as a numpy array of float32
-    :param using_partials: if True, then the utterance is split in partial utterances of
-    <partial_utterance_n_frames> frames and the utterance embedding is computed from their
-    normalized average. If False, the utterance is instead computed from feeding the entire
-    spectogram to the network.
-    :param return_partials: if True, the partial embeddings will also be returned along with the
-    wav slices that correspond to the partial embeddings.
-    :param kwargs: additional arguments to compute_partial_splits()
-    :return: the embedding as a numpy array of float32 of shape (model_embedding_size,). If
-    <return_partials> is True, the partial utterances as a numpy array of float32 of shape
-    (n_partials, model_embedding_size) and the wav partials as a list of slices will also be
-    returned. If <using_partials> is simultaneously set to False, both these values will be None
-    instead.
+    # TODO: lidar com múltiplos wavs para se beneficiar do batching na GPU
+    :param wav: uma forma de onda de declaração pré-processada (veja audio.py) como um array numpy de float32
+    :param using_partials: se True, a declaração é dividida em declarações parciais de
+    <partial_utterance_n_frames> quadros e o embedding da declaração é calculado a partir de sua
+    média normalizada. Se False, a declaração é calculada alimentando o espectrograma inteiro
+    à rede.
+    :param return_partials: se True, os embeddings parciais também serão retornados junto com as
+    fatias wav que correspondem aos embeddings parciais.
+    :param kwargs: argumentos adicionais para compute_partial_splits()
+    :return: o embedding como um array numpy de float32 com forma (model_embedding_size,). Se
+    <return_partials> for True, as declarações parciais como um array numpy de float32 com forma
+    (n_partials, model_embedding_size) e as parciais wav como uma lista de fatias também serão
+    retornadas. Se <using_partials> for simultaneamente definido como False, ambos esses valores serão None
+    em vez disso.
     """
-    # Process the entire utterance if not using partials
+    # Processar a declaração inteira se não estiver usando parciais
     if not using_partials:
         frames = audio.wav_to_mel_spectrogram(wav)
         embed = embed_frames_batch(frames[None, ...])[0]
@@ -134,18 +134,18 @@ def embed_utterance(wav, using_partials=True, return_partials=False, **kwargs):
             return embed, None, None
         return embed
 
-    # Compute where to split the utterance into partials and pad if necessary
+    # Calcular onde dividir a declaração em parciais e preencher se necessário
     wave_slices, mel_slices = compute_partial_slices(len(wav), **kwargs)
     max_wave_length = wave_slices[-1].stop
     if max_wave_length >= len(wav):
         wav = np.pad(wav, (0, max_wave_length - len(wav)), "constant")
 
-    # Split the utterance into partials
+    # Dividir a declaração em parciais
     frames = audio.wav_to_mel_spectrogram(wav)
     frames_batch = np.array([frames[s] for s in mel_slices])
     partial_embeds = embed_frames_batch(frames_batch)
 
-    # Compute the utterance embedding from the partial embeddings
+    # Calcular o embedding da declaração a partir dos embeddings parciais
     raw_embed = np.mean(partial_embeds, axis=0)
     embed = raw_embed / np.linalg.norm(raw_embed, 2)
 
@@ -176,3 +176,4 @@ def plot_embedding_as_heatmap(embed, ax=None, title="", shape=None, color_range=
 
     ax.set_xticks([]), ax.set_yticks([])
     ax.set_title(title)
+

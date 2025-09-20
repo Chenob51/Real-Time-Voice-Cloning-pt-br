@@ -12,65 +12,65 @@ import librosa
 
 def preprocess_dataset(datasets_root: Path, out_dir: Path, n_processes: int, skip_existing: bool, hparams,
                        no_alignments: bool, datasets_name: str, subfolders: str):
-    # Gather the input directories
+    # Reúne os diretórios de entrada
     dataset_root = datasets_root.joinpath(datasets_name)
     input_dirs = [dataset_root.joinpath(subfolder.strip()) for subfolder in subfolders.split(",")]
-    print("\n    ".join(map(str, ["Using data from:"] + input_dirs)))
+    print("\n    ".join(map(str, ["Usando dados de:"] + input_dirs)))
     assert all(input_dir.exists() for input_dir in input_dirs)
 
-    # Create the output directories for each output file type
+    # Cria os diretórios de saída para cada tipo de arquivo de saída
     out_dir.joinpath("mels").mkdir(exist_ok=True)
     out_dir.joinpath("audio").mkdir(exist_ok=True)
 
-    # Create a metadata file
+    # Cria um arquivo de metadados
     metadata_fpath = out_dir.joinpath("train.txt")
     metadata_file = metadata_fpath.open("a" if skip_existing else "w", encoding="utf-8")
 
-    # Preprocess the dataset
+    # Pré-processa o conjunto de dados
     speaker_dirs = list(chain.from_iterable(input_dir.glob("*") for input_dir in input_dirs))
     func = partial(preprocess_speaker, out_dir=out_dir, skip_existing=skip_existing,
                    hparams=hparams, no_alignments=no_alignments)
     job = Pool(n_processes).imap(func, speaker_dirs)
-    for speaker_metadata in tqdm(job, datasets_name, len(speaker_dirs), unit="speakers"):
+    for speaker_metadata in tqdm(job, datasets_name, len(speaker_dirs), unit="locutores"):
         for metadatum in speaker_metadata:
             metadata_file.write("|".join(str(x) for x in metadatum) + "\n")
     metadata_file.close()
 
-    # Verify the contents of the metadata file
+    # Verifica o conteúdo do arquivo de metadados
     with metadata_fpath.open("r", encoding="utf-8") as metadata_file:
         metadata = [line.split("|") for line in metadata_file]
     mel_frames = sum([int(m[4]) for m in metadata])
     timesteps = sum([int(m[3]) for m in metadata])
     sample_rate = hparams.sample_rate
     hours = (timesteps / sample_rate) / 3600
-    print("The dataset consists of %d utterances, %d mel frames, %d audio timesteps (%.2f hours)." %
+    print("O conjunto de dados consiste em %d enunciados, %d quadros mel, %d passos de áudio (%.2f horas)." %
           (len(metadata), mel_frames, timesteps, hours))
-    print("Max input length (text chars): %d" % max(len(m[5]) for m in metadata))
-    print("Max mel frames length: %d" % max(int(m[4]) for m in metadata))
-    print("Max audio timesteps length: %d" % max(int(m[3]) for m in metadata))
+    print("Comprimento máximo de entrada (caracteres de texto): %d" % max(len(m[5]) for m in metadata))
+    print("Comprimento máximo de quadros mel: %d" % max(int(m[4]) for m in metadata))
+    print("Comprimento máximo de passos de áudio: %d" % max(int(m[3]) for m in metadata))
 
 
 def preprocess_speaker(speaker_dir, out_dir: Path, skip_existing: bool, hparams, no_alignments: bool):
     metadata = []
     for book_dir in speaker_dir.glob("*"):
         if no_alignments:
-            # Gather the utterance audios and texts
-            # LibriTTS uses .wav but we will include extensions for compatibility with other datasets
+            # Reúne os áudios e textos dos enunciados
+            # LibriTTS usa .wav, mas incluiremos extensões para compatibilidade com outros conjuntos de dados
             extensions = ["*.wav", "*.flac", "*.mp3"]
             for extension in extensions:
                 wav_fpaths = book_dir.glob(extension)
 
                 for wav_fpath in wav_fpaths:
-                    # Load the audio waveform
+                    # Carrega a forma de onda de áudio
                     wav, _ = librosa.load(str(wav_fpath), hparams.sample_rate)
                     if hparams.rescale:
                         wav = wav / np.abs(wav).max() * hparams.rescaling_max
 
-                    # Get the corresponding text
-                    # Check for .txt (for compatibility with other datasets)
+                    # Obtém o texto correspondente
+                    # Verifica por .txt (para compatibilidade com outros conjuntos de dados)
                     text_fpath = wav_fpath.with_suffix(".txt")
                     if not text_fpath.exists():
-                        # Check for .normalized.txt (LibriTTS)
+                        # Verifica por .normalized.txt (LibriTTS)
                         text_fpath = wav_fpath.with_suffix(".normalized.txt")
                         assert text_fpath.exists()
                     with text_fpath.open("r") as text_file:
@@ -78,28 +78,28 @@ def preprocess_speaker(speaker_dir, out_dir: Path, skip_existing: bool, hparams,
                         text = text.replace("\"", "")
                         text = text.strip()
 
-                    # Process the utterance
+                    # Processa o enunciado
                     metadata.append(process_utterance(wav, text, out_dir, str(wav_fpath.with_suffix("").name),
                                                       skip_existing, hparams))
         else:
-            # Process alignment file (LibriSpeech support)
-            # Gather the utterance audios and texts
+            # Processa o arquivo de alinhamento (suporte LibriSpeech)
+            # Reúne os áudios e textos dos enunciados
             try:
                 alignments_fpath = next(book_dir.glob("*.alignment.txt"))
                 with alignments_fpath.open("r") as alignments_file:
                     alignments = [line.rstrip().split(" ") for line in alignments_file]
             except StopIteration:
-                # A few alignment files will be missing
+                # Alguns arquivos de alinhamento estarão faltando
                 continue
 
-            # Iterate over each entry in the alignments file
+            # Itera sobre cada entrada no arquivo de alinhamentos
             for wav_fname, words, end_times in alignments:
                 wav_fpath = book_dir.joinpath(wav_fname + ".flac")
                 assert wav_fpath.exists()
                 words = words.replace("\"", "").split(",")
                 end_times = list(map(float, end_times.replace("\"", "").split(",")))
 
-                # Process each sub-utterance
+                # Processa cada sub-enunciado
                 wavs, texts = split_on_silences(wav_fpath, words, end_times, hparams)
                 for i, (wav, text) in enumerate(zip(wavs, texts)):
                     sub_basename = "%s_%02d" % (wav_fname, i)
@@ -110,7 +110,7 @@ def preprocess_speaker(speaker_dir, out_dir: Path, skip_existing: bool, hparams,
 
 
 def split_on_silences(wav_fpath, words, end_times, hparams):
-    # Load the audio waveform
+    # Carrega a forma de onda de áudio
     wav, _ = librosa.load(str(wav_fpath), hparams.sample_rate)
     if hparams.rescale:
         wav = wav / np.abs(wav).max() * hparams.rescaling_max
@@ -121,12 +121,12 @@ def split_on_silences(wav_fpath, words, end_times, hparams):
     assert len(words) == len(end_times) == len(start_times)
     assert words[0] == "" and words[-1] == ""
 
-    # Find pauses that are too long
+    # Encontra pausas que são muito longas
     mask = (words == "") & (end_times - start_times >= hparams.silence_min_duration_split)
     mask[0] = mask[-1] = True
     breaks = np.where(mask)[0]
 
-    # Profile the noise from the silences and perform noise reduction on the waveform
+    # Perfila o ruído dos silêncios e realiza a redução de ruído na forma de onda
     silence_times = [[start_times[i], end_times[i]] for i in breaks]
     silence_times = (np.array(silence_times) * hparams.sample_rate).astype(np.int)
     noisy_wav = np.concatenate([wav[stime[0]:stime[1]] for stime in silence_times])
@@ -134,23 +134,23 @@ def split_on_silences(wav_fpath, words, end_times, hparams):
         profile = logmmse.profile_noise(noisy_wav, hparams.sample_rate)
         wav = logmmse.denoise(wav, profile, eta=0)
 
-    # Re-attach segments that are too short
+    # Reconecta segmentos que são muito curtos
     segments = list(zip(breaks[:-1], breaks[1:]))
     segment_durations = [start_times[end] - end_times[start] for start, end in segments]
     i = 0
     while i < len(segments) and len(segments) > 1:
         if segment_durations[i] < hparams.utterance_min_duration:
-            # See if the segment can be re-attached with the right or the left segment
+            # Vê se o segmento pode ser reconectado com o segmento direito ou esquerdo
             left_duration = float("inf") if i == 0 else segment_durations[i - 1]
             right_duration = float("inf") if i == len(segments) - 1 else segment_durations[i + 1]
             joined_duration = segment_durations[i] + min(left_duration, right_duration)
 
-            # Do not re-attach if it causes the joined utterance to be too long
+            # Não reconecta se isso fizer com que o enunciado unido seja muito longo
             if joined_duration > hparams.hop_size * hparams.max_mel_frames / hparams.sample_rate:
                 i += 1
                 continue
 
-            # Re-attach the segment with the neighbour of shortest duration
+            # Reconecta o segmento com o vizinho de menor duração
             j = i - 1 if left_duration <= right_duration else i
             segments[j] = (segments[j][0], segments[j + 1][1])
             segment_durations[j] = joined_duration
@@ -158,21 +158,21 @@ def split_on_silences(wav_fpath, words, end_times, hparams):
         else:
             i += 1
 
-    # Split the utterance
+    # Divide o enunciado
     segment_times = [[end_times[start], start_times[end]] for start, end in segments]
     segment_times = (np.array(segment_times) * hparams.sample_rate).astype(np.int)
     wavs = [wav[segment_time[0]:segment_time[1]] for segment_time in segment_times]
     texts = [" ".join(words[start + 1:end]).replace("  ", " ") for start, end in segments]
 
-    # # DEBUG: play the audio segments (run with -n=1)
+    # # DEBUG: reproduz os segmentos de áudio (executar com -n=1)
     # import sounddevice as sd
     # if len(wavs) > 1:
-    #     print("This sentence was split in %d segments:" % len(wavs))
+    #     print("Esta frase foi dividida em %d segmentos:" % len(wavs))
     # else:
-    #     print("There are no silences long enough for this sentence to be split:")
+    #     print("Não há silêncios longos o suficiente para esta frase ser dividida:")
     # for wav, text in zip(wavs, texts):
-    #     # Pad the waveform with 1 second of silence because sounddevice tends to cut them early
-    #     # when playing them. You shouldn't need to do that in your parsers.
+    #     # Preenche a forma de onda com 1 segundo de silêncio porque o sounddevice tende a cortá-los cedo
+    #     # ao reproduzi-los. Você não deve precisar fazer isso em seus parsers.
     #     wav = np.concatenate((wav, [0] * 16000))
     #     print("\t%s" % text)
     #     sd.play(wav, 16000, blocking=True)
@@ -183,46 +183,46 @@ def split_on_silences(wav_fpath, words, end_times, hparams):
 
 def process_utterance(wav: np.ndarray, text: str, out_dir: Path, basename: str,
                       skip_existing: bool, hparams):
-    ## FOR REFERENCE:
-    # For you not to lose your head if you ever wish to change things here or implement your own
-    # synthesizer.
-    # - Both the audios and the mel spectrograms are saved as numpy arrays
-    # - There is no processing done to the audios that will be saved to disk beyond volume
-    #   normalization (in split_on_silences)
-    # - However, pre-emphasis is applied to the audios before computing the mel spectrogram. This
-    #   is why we re-apply it on the audio on the side of the vocoder.
-    # - Librosa pads the waveform before computing the mel spectrogram. Here, the waveform is saved
-    #   without extra padding. This means that you won't have an exact relation between the length
-    #   of the wav and of the mel spectrogram. See the vocoder data loader.
+    ## PARA REFERÊNCIA:
+    # Para você não se perder se um dia quiser mudar as coisas aqui ou implementar seu próprio
+    # sintetizador.
+    # - Tanto os áudios quanto os espectrogramas mel são salvos como arrays numpy
+    # - Não há processamento feito nos áudios que serão salvos em disco além da normalização de volume
+    #   (em split_on_silences)
+    # - No entanto, a pré-ênfase é aplicada aos áudios antes de calcular o espectrograma mel. Isso
+    #   é o motivo pelo qual a reaplicamos no áudio do lado do vocoder.
+    # - Librosa preenche a forma de onda antes de calcular o espectrograma mel. Aqui, a forma de onda é salva
+    #   sem preenchimento extra. Isso significa que você não terá uma relação exata entre o comprimento
+    #   do wav e do espectrograma mel. Veja o carregador de dados do vocoder.
 
 
-    # Skip existing utterances if needed
+    # Pula enunciados existentes se necessário
     mel_fpath = out_dir.joinpath("mels", "mel-%s.npy" % basename)
     wav_fpath = out_dir.joinpath("audio", "audio-%s.npy" % basename)
     if skip_existing and mel_fpath.exists() and wav_fpath.exists():
         return None
 
-    # Trim silence
+    # Corta o silêncio
     if hparams.trim_silence:
         wav = encoder.preprocess_wav(wav, normalize=False, trim_silence=True)
 
-    # Skip utterances that are too short
+    # Pula enunciados que são muito curtos
     if len(wav) < hparams.utterance_min_duration * hparams.sample_rate:
         return None
 
-    # Compute the mel spectrogram
+    # Calcula o espectrograma mel
     mel_spectrogram = audio.melspectrogram(wav, hparams).astype(np.float32)
     mel_frames = mel_spectrogram.shape[1]
 
-    # Skip utterances that are too long
+    # Pula enunciados que são muito longos
     if mel_frames > hparams.max_mel_frames and hparams.clip_mels_length:
         return None
 
-    # Write the spectrogram, embed and audio to disk
+    # Grava o espectrograma, embedding e áudio no disco
     np.save(mel_fpath, mel_spectrogram.T, allow_pickle=False)
     np.save(wav_fpath, wav, allow_pickle=False)
 
-    # Return a tuple describing this training example
+    # Retorna uma tupla descrevendo este exemplo de treinamento
     return wav_fpath.name, mel_fpath.name, "embed-%s.npy" % basename, len(wav), mel_frames, text
 
 
@@ -230,7 +230,7 @@ def embed_utterance(fpaths, encoder_model_fpath):
     if not encoder.is_loaded():
         encoder.load_model(encoder_model_fpath)
 
-    # Compute the speaker embedding of the utterance
+    # Calcula o embedding do locutor do enunciado
     wav_fpath, embed_fpath = fpaths
     wav = np.load(wav_fpath)
     wav = encoder.preprocess_wav(wav)
@@ -245,14 +245,15 @@ def create_embeddings(synthesizer_root: Path, encoder_model_fpath: Path, n_proce
     embed_dir = synthesizer_root.joinpath("embeds")
     embed_dir.mkdir(exist_ok=True)
 
-    # Gather the input wave filepath and the target output embed filepath
+    # Reúne o caminho do arquivo de onda de entrada e o caminho do arquivo de embedding de saída
     with metadata_fpath.open("r") as metadata_file:
         metadata = [line.split("|") for line in metadata_file]
         fpaths = [(wav_dir.joinpath(m[0]), embed_dir.joinpath(m[2])) for m in metadata]
 
-    # TODO: improve on the multiprocessing, it's terrible. Disk I/O is the bottleneck here.
-    # Embed the utterances in separate threads
+    # TODO: melhorar o multiprocessing, é terrível. A E/S de disco é o gargalo aqui.
+    # Incorpora os enunciados em threads separadas
     func = partial(embed_utterance, encoder_model_fpath=encoder_model_fpath)
     job = Pool(n_processes).imap(func, fpaths)
     list(tqdm(job, "Embedding", len(fpaths), unit="utterances"))
+
 

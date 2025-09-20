@@ -45,12 +45,12 @@ class Encoder(nn.Module):
 
     def add_speaker_embedding(self, x, speaker_embedding):
         # SV2TTS
-        # The input x is the encoder output and is a 3D tensor with size (batch_size, num_chars, tts_embed_dims)
-        # When training, speaker_embedding is also a 2D tensor with size (batch_size, speaker_embedding_size)
-        #     (for inference, speaker_embedding is a 1D tensor with size (speaker_embedding_size))
-        # This concats the speaker embedding for each char in the encoder output
+        # A entrada x é a saída do codificador e é um tensor 3D com tamanho (batch_size, num_chars, tts_embed_dims)
+        # Ao treinar, speaker_embedding também é um tensor 2D com tamanho (batch_size, speaker_embedding_size)
+        #     (para inferência, speaker_embedding é um tensor 1D com tamanho (speaker_embedding_size))
+        # Isso concatena o embedding do locutor para cada caractere na saída do codificador
 
-        # Save the dimensions as human-readable names
+        # Salva as dimensões como nomes legíveis
         batch_size = x.size()[0]
         num_chars = x.size()[1]
 
@@ -59,16 +59,16 @@ class Encoder(nn.Module):
         else:
             idx = 1
 
-        # Start by making a copy of each speaker embedding to match the input text length
-        # The output of this has size (batch_size, num_chars * tts_embed_dims)
+        # Começa fazendo uma cópia de cada embedding do locutor para corresponder ao comprimento do texto de entrada
+        # A saída disso tem tamanho (batch_size, num_chars * tts_embed_dims)
         speaker_embedding_size = speaker_embedding.size()[idx]
         e = speaker_embedding.repeat_interleave(num_chars, dim=idx)
 
-        # Reshape it and transpose
+        # Remodela e transpõe
         e = e.reshape(batch_size, speaker_embedding_size, num_chars)
         e = e.transpose(1, 2)
 
-        # Concatenate the tiled speaker embedding with the encoder output
+        # Concatena o embedding do locutor lado a lado com a saída do codificador
         x = torch.cat((x, e), 2)
         return x
 
@@ -90,7 +90,7 @@ class CBHG(nn.Module):
     def __init__(self, K, in_channels, channels, proj_channels, num_highways):
         super().__init__()
 
-        # List of all rnns to call `flatten_parameters()` on
+        # Lista de todos os rnns para chamar `flatten_parameters()`
         self._to_flatten = []
 
         self.bank_kernels = [i for i in range(1, K + 1)]
@@ -104,7 +104,7 @@ class CBHG(nn.Module):
         self.conv_project1 = BatchNormConv(len(self.bank_kernels) * channels, proj_channels[0], 3)
         self.conv_project2 = BatchNormConv(proj_channels[0], proj_channels[1], 3, relu=False)
 
-        # Fix the highway input if necessary
+        # Corrige a entrada da highway, se necessário
         if proj_channels[-1] != channels:
             self.highway_mismatch = True
             self.pre_highway = nn.Linear(proj_channels[-1], channels, bias=False)
@@ -119,51 +119,51 @@ class CBHG(nn.Module):
         self.rnn = nn.GRU(channels, channels // 2, batch_first=True, bidirectional=True)
         self._to_flatten.append(self.rnn)
 
-        # Avoid fragmentation of RNN parameters and associated warning
+        # Evita a fragmentação dos parâmetros do RNN e o aviso associado
         self._flatten_parameters()
 
     def forward(self, x):
-        # Although we `_flatten_parameters()` on init, when using DataParallel
-        # the model gets replicated, making it no longer guaranteed that the
-        # weights are contiguous in GPU memory. Hence, we must call it again
+        # Embora tenhamos `_flatten_parameters()` na inicialização, ao usar DataParallel
+        # o modelo é replicado, não garantindo mais que os pesos
+        # sejam contíguos na memória da GPU. Portanto, devemos chamá-lo novamente
         self._flatten_parameters()
 
-        # Save these for later
+        # Salva estes para mais tarde
         residual = x
         seq_len = x.size(-1)
         conv_bank = []
 
-        # Convolution Bank
+        # Banco de Convolução
         for conv in self.conv1d_bank:
-            c = conv(x) # Convolution
+            c = conv(x) # Convolução
             conv_bank.append(c[:, :, :seq_len])
 
-        # Stack along the channel axis
+        # Empilha ao longo do eixo do canal
         conv_bank = torch.cat(conv_bank, dim=1)
 
-        # dump the last padding to fit residual
+        # descarta o último preenchimento para caber no residual
         x = self.maxpool(conv_bank)[:, :, :seq_len]
 
-        # Conv1d projections
+        # Projeções Conv1d
         x = self.conv_project1(x)
         x = self.conv_project2(x)
 
-        # Residual Connect
+        # Conexão Residual
         x = x + residual
 
-        # Through the highways
+        # Através das highways
         x = x.transpose(1, 2)
         if self.highway_mismatch is True:
             x = self.pre_highway(x)
         for h in self.highways: x = h(x)
 
-        # And then the RNN
+        # E então o RNN
         x, _ = self.rnn(x)
         return x
 
     def _flatten_parameters(self):
-        """Calls `flatten_parameters` on all the rnns used by the WaveRNN. Used
-        to improve efficiency and avoid PyTorch yelling at us."""
+        """Chama `flatten_parameters` em todos os rnns usados pelo WaveRNN. Usado
+        para melhorar a eficiência e evitar que o PyTorch nos repreenda."""
         [m.flatten_parameters() for m in self._to_flatten]
 
 class PreNet(nn.Module):
@@ -192,10 +192,10 @@ class Attention(nn.Module):
     def forward(self, encoder_seq_proj, query, t):
 
         # print(encoder_seq_proj.shape)
-        # Transform the query vector
+        # Transforma o vetor de consulta
         query_proj = self.W(query).unsqueeze(1)
 
-        # Compute the scores
+        # Calcula as pontuações
         u = self.v(torch.tanh(encoder_seq_proj + query_proj))
         scores = F.softmax(u, dim=1)
 
@@ -207,13 +207,13 @@ class LSA(nn.Module):
         super().__init__()
         self.conv = nn.Conv1d(1, filters, padding=(kernel_size - 1) // 2, kernel_size=kernel_size, bias=True)
         self.L = nn.Linear(filters, attn_dim, bias=False)
-        self.W = nn.Linear(attn_dim, attn_dim, bias=True) # Include the attention bias in this term
+        self.W = nn.Linear(attn_dim, attn_dim, bias=True) # Inclui o viés de atenção neste termo
         self.v = nn.Linear(attn_dim, 1, bias=False)
         self.cumulative = None
         self.attention = None
 
     def init_attention(self, encoder_seq_proj):
-        device = next(self.parameters()).device  # use same device as parameters
+        device = next(self.parameters()).device  # usa o mesmo dispositivo que os parâmetros
         b, t, c = encoder_seq_proj.size()
         self.cumulative = torch.zeros(b, t, device=device)
         self.attention = torch.zeros(b, t, device=device)
@@ -230,10 +230,10 @@ class LSA(nn.Module):
         u = self.v(torch.tanh(processed_query + encoder_seq_proj + processed_loc))
         u = u.squeeze(-1)
 
-        # Mask zero padding chars
+        # Mascara caracteres de preenchimento zero
         u = u * (chars != 0).float()
 
-        # Smooth Attention
+        # Atenção Suave
         # scores = torch.sigmoid(u) / torch.sigmoid(u).sum(dim=1, keepdim=True)
         scores = F.softmax(u, dim=1)
         self.attention = scores
@@ -243,8 +243,8 @@ class LSA(nn.Module):
 
 
 class Decoder(nn.Module):
-    # Class variable because its value doesn't change between classes
-    # yet ought to be scoped by class because its a property of a Decoder
+    # Variável de classe porque seu valor não muda entre as classes
+    # mas deve ser escopado pela classe porque é uma propriedade de um Decodificador
     max_r = 20
     def __init__(self, n_mels, encoder_dims, decoder_dims, lstm_dims,
                  dropout, speaker_embedding_size):
@@ -263,39 +263,39 @@ class Decoder(nn.Module):
         self.stop_proj = nn.Linear(encoder_dims + speaker_embedding_size + lstm_dims, 1)
 
     def zoneout(self, prev, current, p=0.1):
-        device = next(self.parameters()).device  # Use same device as parameters
+        device = next(self.parameters()).device  # Usa o mesmo dispositivo que os parâmetros
         mask = torch.zeros(prev.size(), device=device).bernoulli_(p)
         return prev * mask + current * (1 - mask)
 
     def forward(self, encoder_seq, encoder_seq_proj, prenet_in,
                 hidden_states, cell_states, context_vec, t, chars):
 
-        # Need this for reshaping mels
+        # Precisa disso para remodelar os mels
         batch_size = encoder_seq.size(0)
 
-        # Unpack the hidden and cell states
+        # Desempacota os estados ocultos e de célula
         attn_hidden, rnn1_hidden, rnn2_hidden = hidden_states
         rnn1_cell, rnn2_cell = cell_states
 
-        # PreNet for the Attention RNN
+        # PreNet para o RNN de Atenção
         prenet_out = self.prenet(prenet_in)
 
-        # Compute the Attention RNN hidden state
+        # Calcula o estado oculto do RNN de Atenção
         attn_rnn_in = torch.cat([context_vec, prenet_out], dim=-1)
         attn_hidden = self.attn_rnn(attn_rnn_in.squeeze(1), attn_hidden)
 
-        # Compute the attention scores
+        # Calcula as pontuações de atenção
         scores = self.attn_net(encoder_seq_proj, attn_hidden, t, chars)
 
-        # Dot product to create the context vector
+        # Produto escalar para criar o vetor de contexto
         context_vec = scores @ encoder_seq
         context_vec = context_vec.squeeze(1)
 
-        # Concat Attention RNN output w. Context Vector & project
+        # Concatena a saída do RNN de Atenção com o Vetor de Contexto e projeta
         x = torch.cat([context_vec, attn_hidden], dim=1)
         x = self.rnn_input(x)
 
-        # Compute first Residual RNN
+        # Calcula o primeiro RNN Residual
         rnn1_hidden_next, rnn1_cell = self.res_rnn1(x, (rnn1_hidden, rnn1_cell))
         if self.training:
             rnn1_hidden = self.zoneout(rnn1_hidden, rnn1_hidden_next)
@@ -303,7 +303,7 @@ class Decoder(nn.Module):
             rnn1_hidden = rnn1_hidden_next
         x = x + rnn1_hidden
 
-        # Compute second Residual RNN
+        # Calcula o segundo RNN Residual
         rnn2_hidden_next, rnn2_cell = self.res_rnn2(x, (rnn2_hidden, rnn2_cell))
         if self.training:
             rnn2_hidden = self.zoneout(rnn2_hidden, rnn2_hidden_next)
@@ -311,13 +311,13 @@ class Decoder(nn.Module):
             rnn2_hidden = rnn2_hidden_next
         x = x + rnn2_hidden
 
-        # Project Mels
+        # Projeta Mels
         mels = self.mel_proj(x)
         mels = mels.view(batch_size, self.n_mels, self.max_r)[:, :, :self.r]
         hidden_states = (attn_hidden, rnn1_hidden, rnn2_hidden)
         cell_states = (rnn1_cell, rnn2_cell)
 
-        # Stop token prediction
+        # Previsão do token de parada
         s = torch.cat((x, context_vec), dim=1)
         s = self.stop_proj(s)
         stop_tokens = torch.sigmoid(s)
@@ -359,37 +359,37 @@ class Tacotron(nn.Module):
         self.decoder.r = self.decoder.r.new_tensor(value, requires_grad=False)
 
     def forward(self, x, m, speaker_embedding):
-        device = next(self.parameters()).device  # use same device as parameters
+        device = next(self.parameters()).device  # usa o mesmo dispositivo que os parâmetros
 
         self.step += 1
         batch_size, _, steps  = m.size()
 
-        # Initialise all hidden states and pack into tuple
+        # Inicializa todos os estados ocultos e empacota em tupla
         attn_hidden = torch.zeros(batch_size, self.decoder_dims, device=device)
         rnn1_hidden = torch.zeros(batch_size, self.lstm_dims, device=device)
         rnn2_hidden = torch.zeros(batch_size, self.lstm_dims, device=device)
         hidden_states = (attn_hidden, rnn1_hidden, rnn2_hidden)
 
-        # Initialise all lstm cell states and pack into tuple
+        # Inicializa todos os estados de célula lstm e empacota em tupla
         rnn1_cell = torch.zeros(batch_size, self.lstm_dims, device=device)
         rnn2_cell = torch.zeros(batch_size, self.lstm_dims, device=device)
         cell_states = (rnn1_cell, rnn2_cell)
 
-        # <GO> Frame for start of decoder loop
+        # Quadro <GO> para o início do loop do decodificador
         go_frame = torch.zeros(batch_size, self.n_mels, device=device)
 
-        # Need an initial context vector
+        # Precisa de um vetor de contexto inicial
         context_vec = torch.zeros(batch_size, self.encoder_dims + self.speaker_embedding_size, device=device)
 
-        # SV2TTS: Run the encoder with the speaker embedding
-        # The projection avoids unnecessary matmuls in the decoder loop
+        # SV2TTS: Executa o codificador com o embedding do locutor
+        # A projeção evita matmuls desnecessários no loop do decodificador
         encoder_seq = self.encoder(x, speaker_embedding)
         encoder_seq_proj = self.encoder_proj(encoder_seq)
 
-        # Need a couple of lists for outputs
+        # Precisa de algumas listas para saídas
         mel_outputs, attn_scores, stop_outputs = [], [], []
 
-        # Run the decoder loop
+        # Executa o loop do decodificador
         for t in range(0, steps, self.r):
             prenet_in = m[:, :, t - 1] if t > 0 else go_frame
             mel_frames, scores, hidden_states, cell_states, context_vec, stop_tokens = \
@@ -399,15 +399,15 @@ class Tacotron(nn.Module):
             attn_scores.append(scores)
             stop_outputs.extend([stop_tokens] * self.r)
 
-        # Concat the mel outputs into sequence
+        # Concatena as saídas mel em sequência
         mel_outputs = torch.cat(mel_outputs, dim=2)
 
-        # Post-Process for Linear Spectrograms
+        # Pós-processamento para espectrogramas lineares
         postnet_out = self.postnet(mel_outputs)
         linear = self.post_proj(postnet_out)
         linear = linear.transpose(1, 2)
 
-        # For easy visualisation
+        # Para fácil visualização
         attn_scores = torch.cat(attn_scores, 1)
         # attn_scores = attn_scores.cpu().data.numpy()
         stop_outputs = torch.cat(stop_outputs, 1)
@@ -416,104 +416,72 @@ class Tacotron(nn.Module):
 
     def generate(self, x, speaker_embedding=None, steps=2000):
         self.eval()
-        device = next(self.parameters()).device  # use same device as parameters
+        device = next(self.parameters()).device  # usa o mesmo dispositivo que os parâmetros
 
         batch_size, _  = x.size()
 
-        # Need to initialise all hidden states and pack into tuple for tidyness
+        # Precisa inicializar todos os estados ocultos e empacotar em tupla para organização
         attn_hidden = torch.zeros(batch_size, self.decoder_dims, device=device)
         rnn1_hidden = torch.zeros(batch_size, self.lstm_dims, device=device)
         rnn2_hidden = torch.zeros(batch_size, self.lstm_dims, device=device)
         hidden_states = (attn_hidden, rnn1_hidden, rnn2_hidden)
 
-        # Need to initialise all lstm cell states and pack into tuple for tidyness
+        # Inicializa todos os estados de célula lstm e empacota em tupla
         rnn1_cell = torch.zeros(batch_size, self.lstm_dims, device=device)
         rnn2_cell = torch.zeros(batch_size, self.lstm_dims, device=device)
         cell_states = (rnn1_cell, rnn2_cell)
 
-        # Need a <GO> Frame for start of decoder loop
+        # Quadro <GO> para o início do loop do decodificador
         go_frame = torch.zeros(batch_size, self.n_mels, device=device)
 
-        # Need an initial context vector
+        # Precisa de um vetor de contexto inicial
         context_vec = torch.zeros(batch_size, self.encoder_dims + self.speaker_embedding_size, device=device)
 
-        # SV2TTS: Run the encoder with the speaker embedding
-        # The projection avoids unnecessary matmuls in the decoder loop
+        # SV2TTS: Executa o codificador com o embedding do locutor
+        # A projeção evita matmuls desnecessários no loop do decodificador
         encoder_seq = self.encoder(x, speaker_embedding)
         encoder_seq_proj = self.encoder_proj(encoder_seq)
 
-        # Need a couple of lists for outputs
+        # Precisa de algumas listas para saídas
         mel_outputs, attn_scores, stop_outputs = [], [], []
 
-        # Run the decoder loop
+        # Executa o loop do decodificador
         for t in range(0, steps, self.r):
-            prenet_in = mel_outputs[-1][:, :, -1] if t > 0 else go_frame
+            prenet_in = go_frame
             mel_frames, scores, hidden_states, cell_states, context_vec, stop_tokens = \
-            self.decoder(encoder_seq, encoder_seq_proj, prenet_in,
-                         hidden_states, cell_states, context_vec, t, x)
+                self.decoder(encoder_seq, encoder_seq_proj, prenet_in,
+                             hidden_states, cell_states, context_vec, t, x)
             mel_outputs.append(mel_frames)
             attn_scores.append(scores)
             stop_outputs.extend([stop_tokens] * self.r)
-            # Stop the loop when all stop tokens in batch exceed threshold
-            if (stop_tokens > 0.5).all() and t > 10: break
 
-        # Concat the mel outputs into sequence
+            if (stop_tokens > self.stop_threshold).all() and t > 0:
+                break
+
+        # Concatena as saídas mel em sequência
         mel_outputs = torch.cat(mel_outputs, dim=2)
 
-        # Post-Process for Linear Spectrograms
+        # Pós-processamento para espectrogramas lineares
         postnet_out = self.postnet(mel_outputs)
         linear = self.post_proj(postnet_out)
-
-
         linear = linear.transpose(1, 2)
 
-        # For easy visualisation
+        # Para fácil visualização
         attn_scores = torch.cat(attn_scores, 1)
         stop_outputs = torch.cat(stop_outputs, 1)
 
         self.train()
-
-        return mel_outputs, linear, attn_scores
+        return mel_outputs, linear, attn_scores, stop_outputs
 
     def init_model(self):
         for p in self.parameters():
-            if p.dim() > 1: nn.init.xavier_uniform_(p)
-
-    def get_step(self):
-        return self.step.data.item()
-
-    def reset_step(self):
-        # assignment to parameters or buffers is overloaded, updates internal dict entry
-        self.step = self.step.data.new_tensor(1)
-
-    def log(self, path, msg):
-        with open(path, "a") as f:
-            print(msg, file=f)
-
-    def load(self, path, optimizer=None):
-        # Use device of model params as location for loaded state
-        device = next(self.parameters()).device
-        checkpoint = torch.load(str(path), map_location=device)
-        self.load_state_dict(checkpoint["model_state"])
-
-        if "optimizer_state" in checkpoint and optimizer is not None:
-            optimizer.load_state_dict(checkpoint["optimizer_state"])
-
-    def save(self, path, optimizer=None):
-        if optimizer is not None:
-            torch.save({
-                "model_state": self.state_dict(),
-                "optimizer_state": optimizer.state_dict(),
-            }, str(path))
-        else:
-            torch.save({
-                "model_state": self.state_dict(),
-            }, str(path))
-
+            if p.dim() > 1:
+                nn.init.xavier_uniform_(p)
 
     def num_params(self, print_out=True):
         parameters = filter(lambda p: p.requires_grad, self.parameters())
-        parameters = sum([np.prod(p.size()) for p in parameters]) / 1_000_000
+        parameters = sum([np.prod(p.size()) for p in parameters])
         if print_out:
-            print("Trainable Parameters: %.3fM" % parameters)
+            print("Número de parâmetros treináveis: %d" % parameters)
         return parameters
+

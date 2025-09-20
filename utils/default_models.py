@@ -5,7 +5,6 @@ from urllib.error import HTTPError
 
 from tqdm import tqdm
 
-
 default_models = {
     "encoder": ("https://drive.google.com/uc?export=download&id=1q8mEGwCkFy23KZsinbuvdKAQLqNKbYf1", 17090379),
     "synthesizer": ("https://drive.google.com/u/0/uc?id=1EqFMIbvxffxtjiVrtykroF6_mUh-5Z3s&export=download&confirm=t", 370554559),
@@ -21,10 +20,10 @@ class DownloadProgressBar(tqdm):
 
 
 def download(url: str, target: Path, bar_pos=0):
-    # Ensure the directory exists
+    # Garante que o diretório exista
     target.parent.mkdir(exist_ok=True, parents=True)
 
-    desc = f"Downloading {target.name}"
+    desc = f"Baixando {target.name}"
     with DownloadProgressBar(unit="B", unit_scale=True, miniters=1, desc=desc, position=bar_pos, leave=False) as t:
         try:
             urllib.request.urlretrieve(url, filename=target, reporthook=t.update_to)
@@ -33,13 +32,13 @@ def download(url: str, target: Path, bar_pos=0):
 
 
 def ensure_default_models(models_dir: Path):
-    # Define download tasks
+    # Define as tarefas de download
     jobs = []
     for model_name, (url, size) in default_models.items():
         target_path = models_dir / "default" / f"{model_name}.pt"
         if target_path.exists():
             if target_path.stat().st_size != size:
-                print(f"File {target_path} is not of expected size, redownloading...")
+                print(f"O arquivo {target_path} não tem o tamanho esperado, baixando novamente...")
             else:
                 continue
 
@@ -47,10 +46,11 @@ def ensure_default_models(models_dir: Path):
         thread.start()
         jobs.append((thread, target_path, size))
 
-    # Run and join threads
+    # Executa e junta as threads
     for thread, target_path, size in jobs:
         thread.join()
 
         assert target_path.exists() and target_path.stat().st_size == size, \
-            f"Download for {target_path.name} failed. You may download models manually instead.\n" \
+            f"O download para {target_path.name} falhou. Você pode baixar os modelos manualmente.\n" \
             f"https://drive.google.com/drive/folders/1fU6umc5uQAVR2udZdHX-lDgXYzTyqG_j"
+

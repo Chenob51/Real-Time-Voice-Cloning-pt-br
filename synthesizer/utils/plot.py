@@ -3,8 +3,8 @@ import numpy as np
 
 def split_title_line(title_text, max_words=5):
 	"""
-	A function that splits any string based on specific character
-	(returning it with the string), with maximum number of words on it
+	Uma função que divide qualquer string com base em um caractere específico
+	(retornando-o com a string), com um número máximo de palavras nela
 	"""
 	seq = title_text.split()
 	return "\n".join([" ".join(seq[i:i + max_words]) for i in range(0, len(seq), max_words)])
@@ -27,14 +27,14 @@ def plot_alignment(alignment, path, title=None, split_title=False, max_len=None)
 		origin="lower",
 		interpolation="none")
 	fig.colorbar(im, ax=ax)
-	xlabel = "Decoder timestep"
+	xlabel = "Passo do decodificador"
 
 	if split_title:
 		title = split_title_line(title)
 
 	plt.xlabel(xlabel)
 	plt.title(title)
-	plt.ylabel("Encoder timestep")
+	plt.ylabel("Passo do codificador")
 	plt.tight_layout()
 	plt.savefig(path, format="png")
 	plt.close()
@@ -53,10 +53,10 @@ def plot_spectrogram(pred_spectrogram, path, title=None, split_title=False, targ
 		title = split_title_line(title)
 
 	fig = plt.figure(figsize=(10, 8))
-	# Set common labels
+	# Define rótulos comuns
 	fig.text(0.5, 0.18, title, horizontalalignment="center", fontsize=16)
 
-	#target spectrogram subplot
+	# subplot do espectrograma alvo
 	if target_spectrogram is not None:
 		ax1 = fig.add_subplot(311)
 		ax2 = fig.add_subplot(312)
@@ -65,9 +65,9 @@ def plot_spectrogram(pred_spectrogram, path, title=None, split_title=False, targ
 			im = ax1.imshow(np.rot90(target_spectrogram), aspect="auto", interpolation="none")
 		else:
 			im = ax1.imshow(np.rot90(target_spectrogram), interpolation="none")
-		ax1.set_title("Target Mel-Spectrogram")
+		ax1.set_title("Espectrograma Mel Alvo")
 		fig.colorbar(mappable=im, shrink=0.65, orientation="horizontal", ax=ax1)
-		ax2.set_title("Predicted Mel-Spectrogram")
+		ax2.set_title("Espectrograma Mel Previsto")
 	else:
 		ax2 = fig.add_subplot(211)
 
@@ -80,3 +80,4 @@ def plot_spectrogram(pred_spectrogram, path, title=None, split_title=False, targ
 	plt.tight_layout()
 	plt.savefig(path, format="png")
 	plt.close()
+

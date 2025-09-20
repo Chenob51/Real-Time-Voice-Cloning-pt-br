@@ -37,17 +37,16 @@ colormap = np.array([
 ], dtype=np.float) / 255
 
 default_text = \
-    "Welcome to the toolbox! To begin, load an utterance from your datasets or record one " \
-    "yourself.\nOnce its embedding has been created, you can synthesize any text written here.\n" \
-    "The synthesizer expects to generate " \
-    "outputs that are somewhere between 5 and 12 seconds.\nTo mark breaks, write a new line. " \
-    "Each line will be treated separately.\nThen, they are joined together to make the final " \
-    "spectrogram. Use the vocoder to generate audio.\nThe vocoder generates almost in constant " \
-    "time, so it will be more time efficient for longer inputs like this one.\nOn the left you " \
-    "have the embedding projections. Load or record more utterances to see them.\nIf you have " \
-    "at least 2 or 3 utterances from a same speaker, a cluster should form.\nSynthesized " \
-    "utterances are of the same color as the speaker whose voice was used, but they're " \
-    "represented with a cross."
+    "Bem-vindo à caixa de ferramentas! Para começar, carregue um enunciado de seus conjuntos de dados ou grave um " \
+    "você mesmo.\nUma vez que seu embedding tenha sido criado, você pode sintetizar qualquer texto escrito aqui.\n" \
+    "O sintetizador espera gerar " \
+    "saídas que estejam entre 5 e 12 segundos.\nPara marcar pausas, escreva uma nova linha. " \
+    "Cada linha será tratada separadamente.\nEntão, elas são unidas para formar o espectrograma final. Use o vocoder para gerar áudio.\nO vocoder gera quase em " \
+    "tempo constante, então será mais eficiente em termos de tempo para entradas mais longas como esta.\nÀ esquerda você " \
+    "tem as projeções de embedding. Carregue ou grave mais enunciados para vê-los.\nSe você tiver " \
+    "pelo menos 2 ou 3 enunciados do mesmo locutor, um cluster deve se formar.\nEnunciados sintetizados " \
+    "têm a mesma cor do locutor cuja voz foi usada, mas são " \
+    "representados com uma cruz."
 
 
 class UI(QDialog):
@@ -64,12 +63,12 @@ class UI(QDialog):
         embed_ax.figure.suptitle("" if embed is None else name)
 
         ## Embedding
-        # Clear the plot
+        # Limpa o gráfico
         if len(embed_ax.images) > 0:
             embed_ax.images[0].colorbar.remove()
         embed_ax.clear()
 
-        # Draw the embed
+        # Desenha o embedding
         if embed is not None:
             plot_embedding_as_heatmap(embed, embed_ax)
             embed_ax.set_title("embedding")
@@ -81,12 +80,12 @@ class UI(QDialog):
     def draw_spec(self, spec, which):
         _, spec_ax = self.current_ax if which == "current" else self.gen_ax
 
-        ## Spectrogram
-        # Draw the spectrogram
+        ## Espectrograma
+        # Desenha o espectrograma
         spec_ax.clear()
         if spec is not None:
             spec_ax.imshow(spec, aspect="auto", interpolation="none")
-            spec_ax.set_title("mel spectrogram")
+            spec_ax.set_title("espectrograma mel")
 
         spec_ax.set_xticks([])
         spec_ax.set_yticks([])
@@ -101,18 +100,18 @@ class UI(QDialog):
         colors = {speaker_name: colormap[i] for i, speaker_name in enumerate(speakers)}
         embeds = [u.embed for u in utterances]
 
-        # Display a message if there aren't enough points
+        # Exibe uma mensagem se não houver pontos suficientes
         if len(utterances) < self.min_umap_points:
-            self.umap_ax.text(.5, .5, "Add %d more points to\ngenerate the projections" %
+            self.umap_ax.text(.5, .5, "Adicione %d pontos para\ngerar as projeções" %
                               (self.min_umap_points - len(utterances)),
-                              horizontalalignment='center', fontsize=15)
+                              horizontalalignment=\'center\', fontsize=15)
             self.umap_ax.set_title("")
 
-        # Compute the projections
+        # Calcula as projeções
         else:
             if not self.umap_hot:
                 self.log(
-                    "Drawing UMAP projections for the first time, this will take a few seconds.")
+                    "Desenhando projeções UMAP pela primeira vez, isso levará alguns segundos.")
                 self.umap_hot = True
 
             reducer = umap.UMAP(int(np.ceil(np.sqrt(len(embeds)))), metric="cosine")
@@ -126,9 +125,9 @@ class UI(QDialog):
                 speakers_done.add(utterance.speaker_name)
                 self.umap_ax.scatter(projection[0], projection[1], c=[color], marker=mark,
                                      label=label)
-            self.umap_ax.legend(prop={'size': 10})
+            self.umap_ax.legend(prop={\'size\': 10})
 
-        # Draw the plot
+        # Desenha o gráfico
         self.umap_ax.set_aspect("equal", "datalim")
         self.umap_ax.set_xticks([])
         self.umap_ax.set_yticks([])
@@ -139,11 +138,11 @@ class UI(QDialog):
         dialog.setDefaultSuffix(".wav")
         fpath, _ = dialog.getSaveFileName(
             parent=self,
-            caption="Select a path to save the audio file",
-            filter="Audio Files (*.flac *.wav)"
+            caption="Selecione um caminho para salvar o arquivo de áudio",
+            filter="Arquivos de Áudio (*.flac *.wav)"
         )
         if fpath:
-            #Default format is wav
+            # O formato padrão é wav
             if Path(fpath).suffix == "":
                 fpath += ".wav"
             sf.write(fpath, wav, sample_rate)
@@ -152,31 +151,31 @@ class UI(QDialog):
         input_devices = []
         output_devices = []
         for device in sd.query_devices():
-            # Check if valid input
+            # Verifica se a entrada é válida
             try:
                 sd.check_input_settings(device=device["name"], samplerate=sample_rate)
                 input_devices.append(device["name"])
             except:
                 pass
 
-            # Check if valid output
+            # Verifica se a saída é válida
             try:
                 sd.check_output_settings(device=device["name"], samplerate=sample_rate)
                 output_devices.append(device["name"])
             except Exception as e:
-                # Log a warning only if the device is not an input
+                # Registra um aviso apenas se o dispositivo não for uma entrada
                 if not device["name"] in input_devices:
-                    warn("Unsupported output device %s for the sample rate: %d \nError: %s" % (device["name"], sample_rate, str(e)))
+                    warn("Dispositivo de saída não suportado %s para a taxa de amostragem: %d \nErro: %s" % (device["name"], sample_rate, str(e)))
 
         if len(input_devices) == 0:
-            self.log("No audio input device detected. Recording may not work.")
+            self.log("Nenhum dispositivo de entrada de áudio detectado. A gravação pode não funcionar.")
             self.audio_in_device = None
         else:
             self.audio_in_device = input_devices[0]
 
         if len(output_devices) == 0:
-            self.log("No supported output audio devices were found! Audio output may not work.")
-            self.audio_out_devices_cb.addItems(["None"])
+            self.log("Nenhum dispositivo de saída de áudio suportado foi encontrado! A saída de áudio pode não funcionar.")
+            self.audio_out_devices_cb.addItems(["Nenhum"])
             self.audio_out_devices_cb.setDisabled(True)
         else:
             self.audio_out_devices_cb.clear()
@@ -188,10 +187,10 @@ class UI(QDialog):
     def set_audio_device(self):
 
         output_device = self.audio_out_devices_cb.currentText()
-        if output_device == "None":
+        if output_device == "Nenhum":
             output_device = None
 
-        # If None, sounddevice queries portaudio
+        # Se None, sounddevice consulta portaudio
         sd.default.device = (self.audio_in_device, output_device)
 
     def play(self, wav, sample_rate):
@@ -200,24 +199,24 @@ class UI(QDialog):
             sd.play(wav, sample_rate)
         except Exception as e:
             print(e)
-            self.log("Error in audio playback. Try selecting a different audio output device.")
-            self.log("Your device must be connected before you start the toolbox.")
+            self.log("Erro na reprodução de áudio. Tente selecionar um dispositivo de saída de áudio diferente.")
+            self.log("Seu dispositivo deve estar conectado antes de iniciar a caixa de ferramentas.")
 
     def stop(self):
         sd.stop()
 
     def record_one(self, sample_rate, duration):
-        self.record_button.setText("Recording...")
+        self.record_button.setText("Gravando...")
         self.record_button.setDisabled(True)
 
-        self.log("Recording %d seconds of audio" % duration)
+        self.log("Gravando %d segundos de áudio" % duration)
         sd.stop()
         try:
             wav = sd.rec(duration * sample_rate, sample_rate, 1)
         except Exception as e:
             print(e)
-            self.log("Could not record anything. Is your recording device enabled?")
-            self.log("Your device must be connected before you start the toolbox.")
+            self.log("Não foi possível gravar nada. Seu dispositivo de gravação está habilitado?")
+            self.log("Seu dispositivo deve estar conectado antes de iniciar a caixa de ferramentas.")
             return None
 
         for i in np.arange(0, duration, 0.1):
@@ -226,8 +225,8 @@ class UI(QDialog):
         self.set_loading(duration, duration)
         sd.wait()
 
-        self.log("Done recording.")
-        self.record_button.setText("Record")
+        self.log("Gravação concluída.")
+        self.record_button.setText("Gravar")
         self.record_button.setDisabled(False)
 
         return wav.squeeze()
@@ -247,16 +246,16 @@ class UI(QDialog):
     def browse_file(self):
         fpath = QFileDialog().getOpenFileName(
             parent=self,
-            caption="Select an audio file",
-            filter="Audio Files (*.mp3 *.flac *.wav *.m4a)"
+            caption="Selecione um arquivo de áudio",
+            filter="Arquivos de Áudio (*.mp3 *.flac *.wav *.m4a)"
         )
         return Path(fpath[0]) if fpath[0] != "" else ""
 
     @staticmethod
     def repopulate_box(box, items, random=False):
         """
-        Resets a box and adds a list of items. Pass a list of (item, data) pairs instead to join
-        data to the items
+        Redefine uma caixa e adiciona uma lista de itens. Passe uma lista de pares (item, dados) em vez disso para unir
+        dados aos itens
         """
         box.blockSignals(True)
         box.clear()
@@ -270,19 +269,19 @@ class UI(QDialog):
 
     def populate_browser(self, datasets_root: Path, recognized_datasets: List, level: int,
                          random=True):
-        # Select a random dataset
+        # Seleciona um conjunto de dados aleatório
         if level <= 0:
             if datasets_root is not None:
                 datasets = [datasets_root.joinpath(d) for d in recognized_datasets]
                 datasets = [d.relative_to(datasets_root) for d in datasets if d.exists()]
                 self.browser_load_button.setDisabled(len(datasets) == 0)
             if datasets_root is None or len(datasets) == 0:
-                msg = "Warning: you d" + ("id not pass a root directory for datasets as argument" \
-                    if datasets_root is None else "o not have any of the recognized datasets" \
-                                                  " in %s" % datasets_root)
+                msg = "Aviso: você n" + ("ão passou um diretório raiz para os conjuntos de dados como argumento" \
+                    if datasets_root is None else "ão tem nenhum dos conjuntos de dados reconhecidos" \
+                                                  " em %s" % datasets_root)
                 self.log(msg)
-                msg += ".\nThe recognized datasets are:\n\t%s\nFeel free to add your own. You " \
-                       "can still use the toolbox by recording samples yourself." % \
+                msg += ".\nOs conjuntos de dados reconhecidos são:\n\t%s\nSinta-se à vontade para adicionar os seus próprios. Você " \
+                       "ainda pode usar a caixa de ferramentas gravando amostras você mesmo." % \
                        ("\n\t".join(recognized_datasets))
                 print(msg, file=sys.stderr)
 
@@ -297,20 +296,20 @@ class UI(QDialog):
                 return
             self.repopulate_box(self.dataset_box, datasets, random)
 
-        # Select a random speaker
+        # Seleciona um locutor aleatório
         if level <= 1:
             speakers_root = datasets_root.joinpath(self.current_dataset_name)
             speaker_names = [d.stem for d in speakers_root.glob("*") if d.is_dir()]
             self.repopulate_box(self.speaker_box, speaker_names, random)
 
-        # Select a random utterance
+        # Seleciona um enunciado aleatório
         if level <= 2:
             utterances_root = datasets_root.joinpath(
                 self.current_dataset_name,
                 self.current_speaker_name
             )
             utterances = []
-            for extension in ['mp3', 'flac', 'wav', 'm4a']:
+            for extension in [\'mp3\', \'flac\', \'wav\', \'m4a\']:
                 utterances.extend(Path(utterances_root).glob("**/*.%s" % extension))
             utterances = [fpath.relative_to(utterances_root) for fpath in utterances]
             self.repopulate_box(self.utterance_box, utterances, random)
@@ -332,16 +331,16 @@ class UI(QDialog):
         return self.vocoder_box.itemData(self.vocoder_box.currentIndex())
 
     def populate_models(self, models_dir: Path):
-        # Encoder
+        # Codificador
         encoder_fpaths = list(models_dir.glob("*/encoder.pt"))
         if len(encoder_fpaths) == 0:
-            raise Exception("No encoder models found in %s" % models_dir)
+            raise Exception("Nenhum modelo de codificador encontrado em %s" % models_dir)
         self.repopulate_box(self.encoder_box, [(f.parent.name, f) for f in encoder_fpaths])
 
-        # Synthesizer
+        # Sintetizador
         synthesizer_fpaths = list(models_dir.glob("*/synthesizer.pt"))
         if len(synthesizer_fpaths) == 0:
-            raise Exception("No synthesizer models found in %s" % models_dir)
+            raise Exception("Nenhum modelo de sintetizador encontrado em %s" % models_dir)
         self.repopulate_box(self.synthesizer_box, [(f.parent.name, f) for f in synthesizer_fpaths])
 
         # Vocoder
@@ -375,7 +374,7 @@ class UI(QDialog):
             self.logs[-1] += line
         elif mode == "overwrite":
             self.logs[-1] = line
-        log_text = '\n'.join(self.logs)
+        log_text = \'\n\'.join(self.logs)
 
         self.log_window.setText(log_text)
         self.app.processEvents()
@@ -417,128 +416,47 @@ class UI(QDialog):
         self.generate_button.setDisabled(True)
         self.synthesize_button.setDisabled(True)
         self.vocode_button.setDisabled(True)
-        self.replay_wav_button.setDisabled(True)
-        self.export_wav_button.setDisabled(True)
-        [self.log("") for _ in range(self.max_log_lines)]
 
-    def __init__(self):
-        ## Initialize the application
-        self.app = QApplication(sys.argv)
-        super().__init__(None)
-        self.setWindowTitle("SV2TTS toolbox")
-
-
-        ## Main layouts
-        # Root
-        root_layout = QGridLayout()
-        self.setLayout(root_layout)
-
-        # Browser
-        browser_layout = QGridLayout()
-        root_layout.addLayout(browser_layout, 0, 0, 1, 2)
-
-        # Generation
-        gen_layout = QVBoxLayout()
-        root_layout.addLayout(gen_layout, 0, 2, 1, 2)
-
-        # Projections
-        self.projections_layout = QVBoxLayout()
-        root_layout.addLayout(self.projections_layout, 1, 0, 1, 1)
-
-        # Visualizations
-        vis_layout = QVBoxLayout()
-        root_layout.addLayout(vis_layout, 1, 1, 1, 3)
-
-
-        ## Projections
-        # UMap
-        fig, self.umap_ax = plt.subplots(figsize=(3, 3), facecolor="#F0F0F0")
-        fig.subplots_adjust(left=0.02, bottom=0.02, right=0.98, top=0.98)
-        self.projections_layout.addWidget(FigureCanvas(fig))
-        self.umap_hot = False
-        self.clear_button = QPushButton("Clear")
-        self.projections_layout.addWidget(self.clear_button)
-
-
-        ## Browser
-        # Dataset, speaker and utterance selection
-        i = 0
-        self.dataset_box = QComboBox()
-        browser_layout.addWidget(QLabel("<b>Dataset</b>"), i, 0)
-        browser_layout.addWidget(self.dataset_box, i + 1, 0)
-        self.speaker_box = QComboBox()
-        browser_layout.addWidget(QLabel("<b>Speaker</b>"), i, 1)
-        browser_layout.addWidget(self.speaker_box, i + 1, 1)
-        self.utterance_box = QComboBox()
-        browser_layout.addWidget(QLabel("<b>Utterance</b>"), i, 2)
-        browser_layout.addWidget(self.utterance_box, i + 1, 2)
-        self.browser_load_button = QPushButton("Load")
-        browser_layout.addWidget(self.browser_load_button, i + 1, 3)
-        i += 2
-
-        # Random buttons
-        self.random_dataset_button = QPushButton("Random")
-        browser_layout.addWidget(self.random_dataset_button, i, 0)
-        self.random_speaker_button = QPushButton("Random")
-        browser_layout.addWidget(self.random_speaker_button, i, 1)
-        self.random_utterance_button = QPushButton("Random")
-        browser_layout.addWidget(self.random_utterance_button, i, 2)
-        self.auto_next_checkbox = QCheckBox("Auto select next")
-        self.auto_next_checkbox.setChecked(True)
-        browser_layout.addWidget(self.auto_next_checkbox, i, 3)
-        i += 1
-
-        # Utterance box
-        browser_layout.addWidget(QLabel("<b>Use embedding from:</b>"), i, 0)
-        self.utterance_history = QComboBox()
-        browser_layout.addWidget(self.utterance_history, i, 1, 1, 3)
-        i += 1
-
-        # Random & next utterance buttons
-        self.browser_browse_button = QPushButton("Browse")
-        browser_layout.addWidget(self.browser_browse_button, i, 0)
-        self.record_button = QPushButton("Record")
-        browser_layout.addWidget(self.record_button, i, 1)
-        self.play_button = QPushButton("Play")
+        self.play_button = QPushButton("Reproduzir")
         browser_layout.addWidget(self.play_button, i, 2)
-        self.stop_button = QPushButton("Stop")
+        self.stop_button = QPushButton("Parar")
         browser_layout.addWidget(self.stop_button, i, 3)
         i += 1
 
 
-        # Model and audio output selection
+        # Seleção de modelo e saída de áudio
         self.encoder_box = QComboBox()
-        browser_layout.addWidget(QLabel("<b>Encoder</b>"), i, 0)
+        browser_layout.addWidget(QLabel("<b>Codificador</b>"), i, 0)
         browser_layout.addWidget(self.encoder_box, i + 1, 0)
         self.synthesizer_box = QComboBox()
-        browser_layout.addWidget(QLabel("<b>Synthesizer</b>"), i, 1)
+        browser_layout.addWidget(QLabel("<b>Sintetizador</b>"), i, 1)
         browser_layout.addWidget(self.synthesizer_box, i + 1, 1)
         self.vocoder_box = QComboBox()
         browser_layout.addWidget(QLabel("<b>Vocoder</b>"), i, 2)
         browser_layout.addWidget(self.vocoder_box, i + 1, 2)
 
         self.audio_out_devices_cb=QComboBox()
-        browser_layout.addWidget(QLabel("<b>Audio Output</b>"), i, 3)
+        browser_layout.addWidget(QLabel("<b>Saída de Áudio</b>"), i, 3)
         browser_layout.addWidget(self.audio_out_devices_cb, i + 1, 3)
         i += 2
 
-        #Replay & Save Audio
-        browser_layout.addWidget(QLabel("<b>Toolbox Output:</b>"), i, 0)
+        # Reproduzir e Salvar Áudio
+        browser_layout.addWidget(QLabel("<b>Saída da Caixa de Ferramentas:</b>"), i, 0)
         self.waves_cb = QComboBox()
         self.waves_cb_model = QStringListModel()
         self.waves_cb.setModel(self.waves_cb_model)
-        self.waves_cb.setToolTip("Select one of the last generated waves in this section for replaying or exporting")
+        self.waves_cb.setToolTip("Selecione uma das últimas ondas geradas nesta seção para reproduzir ou exportar")
         browser_layout.addWidget(self.waves_cb, i, 1)
-        self.replay_wav_button = QPushButton("Replay")
-        self.replay_wav_button.setToolTip("Replay last generated vocoder")
+        self.replay_wav_button = QPushButton("Reproduzir Novamente")
+        self.replay_wav_button.setToolTip("Reproduzir o último vocoder gerado")
         browser_layout.addWidget(self.replay_wav_button, i, 2)
-        self.export_wav_button = QPushButton("Export")
-        self.export_wav_button.setToolTip("Save last generated vocoder audio in filesystem as a wav file")
+        self.export_wav_button = QPushButton("Exportar")
+        self.export_wav_button.setToolTip("Salvar o último áudio do vocoder gerado no sistema de arquivos como um arquivo wav")
         browser_layout.addWidget(self.export_wav_button, i, 3)
         i += 1
 
 
-        ## Embed & spectrograms
+        ## Embed & espectrogramas
         vis_layout.addStretch()
 
         gridspec_kw = {"width_ratios": [1, 4]}
@@ -558,30 +476,30 @@ class UI(QDialog):
                 ax.spines[side].set_visible(False)
 
 
-        ## Generation
+        ## Geração
         self.text_prompt = QPlainTextEdit(default_text)
         gen_layout.addWidget(self.text_prompt, stretch=1)
 
-        self.generate_button = QPushButton("Synthesize and vocode")
+        self.generate_button = QPushButton("Sintetizar e vocodificar")
         gen_layout.addWidget(self.generate_button)
 
         layout = QHBoxLayout()
-        self.synthesize_button = QPushButton("Synthesize only")
+        self.synthesize_button = QPushButton("Sintetizar apenas")
         layout.addWidget(self.synthesize_button)
-        self.vocode_button = QPushButton("Vocode only")
+        self.vocode_button = QPushButton("Vocodificar apenas")
         layout.addWidget(self.vocode_button)
         gen_layout.addLayout(layout)
 
         layout_seed = QGridLayout()
-        self.random_seed_checkbox = QCheckBox("Random seed:")
-        self.random_seed_checkbox.setToolTip("When checked, makes the synthesizer and vocoder deterministic.")
+        self.random_seed_checkbox = QCheckBox("Semente aleatória:")
+        self.random_seed_checkbox.setToolTip("Quando marcado, torna o sintetizador e o vocoder determinísticos.")
         layout_seed.addWidget(self.random_seed_checkbox, 0, 0)
         self.seed_textbox = QLineEdit()
         self.seed_textbox.setMaximumWidth(80)
         layout_seed.addWidget(self.seed_textbox, 0, 1)
-        self.trim_silences_checkbox = QCheckBox("Enhance vocoder output")
-        self.trim_silences_checkbox.setToolTip("When checked, trims excess silence in vocoder output."
-            " This feature requires `webrtcvad` to be installed.")
+        self.trim_silences_checkbox = QCheckBox("Melhorar saída do vocoder")
+        self.trim_silences_checkbox.setToolTip("Quando marcado, remove o excesso de silêncio na saída do vocoder."
+            " Este recurso requer que `webrtcvad` esteja instalado.")
         layout_seed.addWidget(self.trim_silences_checkbox, 0, 2, 1, 2)
         gen_layout.addLayout(layout_seed)
 
@@ -595,13 +513,15 @@ class UI(QDialog):
         gen_layout.addStretch()
 
 
-        ## Set the size of the window and of the elements
+        ## Define o tamanho da janela e dos elementos
         max_size = QDesktopWidget().availableGeometry(self).size() * 0.8
         self.resize(max_size)
 
-        ## Finalize the display
+        ## Finaliza a exibição
         self.reset_interface()
         self.show()
 
+
     def start(self):
         self.app.exec_()
+

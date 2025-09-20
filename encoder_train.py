@@ -6,39 +6,40 @@ import argparse
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Trains the speaker encoder. You must have run encoder_preprocess.py first.",
+        description="Treina o codificador de locutor. Você deve ter executado encoder_preprocess.py primeiro.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
 
     parser.add_argument("run_id", type=str, help= \
-        "Name for this model. By default, training outputs will be stored to saved_models/<run_id>/. If a model state "
-        "from the same run ID was previously saved, the training will restart from there. Pass -f to overwrite saved "
-        "states and restart from scratch.")
+        "Nome para este modelo. Por padrão, as saídas de treinamento serão armazenadas em saved_models/<run_id>/. Se um estado de modelo "
+        "com o mesmo ID de execução foi salvo anteriormente, o treinamento será reiniciado a partir daí. Passe -f para sobrescrever os estados salvos "
+        "e reiniciar do zero.")
     parser.add_argument("clean_data_root", type=Path, help= \
-        "Path to the output directory of encoder_preprocess.py. If you left the default "
-        "output directory when preprocessing, it should be <datasets_root>/SV2TTS/encoder/.")
+        "Caminho para o diretório de saída de encoder_preprocess.py. Se você deixou o diretório de saída padrão "
+        "ao pré-processar, deve ser <datasets_root>/SV2TTS/encoder/.")
     parser.add_argument("-m", "--models_dir", type=Path, default="saved_models", help=\
-        "Path to the root directory that contains all models. A directory <run_name> will be created under this root."
-        "It will contain the saved model weights, as well as backups of those weights and plots generated during "
-        "training.")
+        "Caminho para o diretório raiz que contém todos os modelos. Um diretório <run_name> será criado sob esta raiz." \
+        "Ele conterá os pesos do modelo salvos, bem como backups desses pesos e gráficos gerados durante "
+        "o treinamento.")
     parser.add_argument("-v", "--vis_every", type=int, default=10, help= \
-        "Number of steps between updates of the loss and the plots.")
+        "Número de passos entre as atualizações da perda e dos gráficos.")
     parser.add_argument("-u", "--umap_every", type=int, default=100, help= \
-        "Number of steps between updates of the umap projection. Set to 0 to never update the "
-        "projections.")
+        "Número de passos entre as atualizações da projeção umap. Defina como 0 para nunca atualizar as "
+        "projeções.")
     parser.add_argument("-s", "--save_every", type=int, default=500, help= \
-        "Number of steps between updates of the model on the disk. Set to 0 to never save the "
-        "model.")
+        "Número de passos entre as atualizações do modelo no disco. Defina como 0 para nunca salvar o "
+        "modelo.")
     parser.add_argument("-b", "--backup_every", type=int, default=7500, help= \
-        "Number of steps between backups of the model. Set to 0 to never make backups of the "
-        "model.")
+        "Número de passos entre os backups do modelo. Defina como 0 para nunca fazer backups do "
+        "modelo.")
     parser.add_argument("-f", "--force_restart", action="store_true", help= \
-        "Do not load any saved model.")
+        "Não carrega nenhum modelo salvo.")
     parser.add_argument("--visdom_server", type=str, default="http://localhost")
     parser.add_argument("--no_visdom", action="store_true", help= \
-        "Disable visdom.")
+        "Desabilita o visdom.")
     args = parser.parse_args()
 
-    # Run the training
+    # Executa o treinamento
     print_args(args, parser)
     train(**vars(args))
+

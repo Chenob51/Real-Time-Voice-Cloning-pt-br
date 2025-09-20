@@ -1,29 +1,30 @@
 
+
 ## Mel-filterbank
-mel_window_length = 25  # In milliseconds
-mel_window_step = 10    # In milliseconds
+mel_window_length = 25  # Em milissegundos
+mel_window_step = 10    # Em milissegundos
 mel_n_channels = 40
 
 
-## Audio
+## Áudio
 sampling_rate = 16000
-# Number of spectrogram frames in a partial utterance
+# Número de quadros do espectrograma em uma declaração parcial
 partials_n_frames = 160     # 1600 ms
-# Number of spectrogram frames at inference
+# Número de quadros do espectrograma na inferência
 inference_n_frames = 80     #  800 ms
 
 
-## Voice Activation Detection
-# Window size of the VAD. Must be either 10, 20 or 30 milliseconds.
-# This sets the granularity of the VAD. Should not need to be changed.
-vad_window_length = 30  # In milliseconds
-# Number of frames to average together when performing the moving average smoothing.
-# The larger this value, the larger the VAD variations must be to not get smoothed out. 
+## Detecção de Atividade de Voz (VAD)
+# Tamanho da janela do VAD. Deve ser 10, 20 ou 30 milissegundos.
+# Isso define a granularidade do VAD. Não deve precisar ser alterado.
+vad_window_length = 30  # Em milissegundos
+# Número de quadros para fazer a média ao realizar o suavização da média móvel.
+# Quanto maior este valor, maiores devem ser as variações do VAD para não serem suavizadas.
 vad_moving_average_width = 8
-# Maximum number of consecutive silent frames a segment can have.
+# Número máximo de quadros silenciosos consecutivos que um segmento pode ter.
 vad_max_silence_length = 6
 
 
-## Audio volume normalization
+## Normalização de volume de áudio
 audio_norm_target_dBFS = -30
 

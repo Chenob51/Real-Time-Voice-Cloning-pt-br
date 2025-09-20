@@ -21,35 +21,35 @@ if __name__ == '__main__':
     )
     parser.add_argument("-e", "--enc_model_fpath", type=Path,
                         default="saved_models/default/encoder.pt",
-                        help="Path to a saved encoder")
+                        help="Caminho para um codificador salvo")
     parser.add_argument("-s", "--syn_model_fpath", type=Path,
                         default="saved_models/default/synthesizer.pt",
-                        help="Path to a saved synthesizer")
+                        help="Caminho para um sintetizador salvo")
     parser.add_argument("-v", "--voc_model_fpath", type=Path,
                         default="saved_models/default/vocoder.pt",
-                        help="Path to a saved vocoder")
+                        help="Caminho para um vocoder salvo")
     parser.add_argument("--cpu", action="store_true", help=\
-        "If True, processing is done on CPU, even when a GPU is available.")
+        "Se True, o processamento é feito na CPU, mesmo quando uma GPU está disponível.")
     parser.add_argument("--no_sound", action="store_true", help=\
-        "If True, audio won't be played.")
+        "Se True, o áudio não será reproduzido.")
     parser.add_argument("--seed", type=int, default=None, help=\
-        "Optional random number seed value to make toolbox deterministic.")
+        "Valor de semente de número aleatório opcional para tornar a toolbox determinística.")
     args = parser.parse_args()
     arg_dict = vars(args)
     print_args(args, parser)
 
-    # Hide GPUs from Pytorch to force CPU processing
+    # Ocultar GPUs do Pytorch para forçar o processamento da CPU
     if arg_dict.pop("cpu"):
         os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
 
-    print("Running a test of your configuration...\n")
+    print("Executando um teste da sua configuração...\n")
 
     if torch.cuda.is_available():
         device_id = torch.cuda.current_device()
         gpu_properties = torch.cuda.get_device_properties(device_id)
-        ## Print some environment information (for debugging purposes)
-        print("Found %d GPUs available. Using GPU %d (%s) of compute capability %d.%d with "
-            "%.1fGb total memory.\n" %
+        ## Imprimir algumas informações do ambiente (para fins de depuração)
+        print("Encontradas %d GPUs disponíveis. Usando GPU %d (%s) com capacidade de computação %d.%d e "
+            "%.1fGb de memória total.\n" %
             (torch.cuda.device_count(),
             device_id,
             gpu_properties.name,
@@ -57,152 +57,152 @@ if __name__ == '__main__':
             gpu_properties.minor,
             gpu_properties.total_memory / 1e9))
     else:
-        print("Using CPU for inference.\n")
+        print("Usando CPU para inferência.\n")
 
-    ## Load the models one by one.
-    print("Preparing the encoder, the synthesizer and the vocoder...")
+    ## Carregar os modelos um por um.
+    print("Preparando o codificador, o sintetizador e o vocoder...")
     ensure_default_models(Path("saved_models"))
     encoder.load_model(args.enc_model_fpath)
     synthesizer = Synthesizer(args.syn_model_fpath)
     vocoder.load_model(args.voc_model_fpath)
 
 
-    ## Run a test
-    print("Testing your configuration with small inputs.")
-    # Forward an audio waveform of zeroes that lasts 1 second. Notice how we can get the encoder's
-    # sampling rate, which may differ.
-    # If you're unfamiliar with digital audio, know that it is encoded as an array of floats
-    # (or sometimes integers, but mostly floats in this projects) ranging from -1 to 1.
-    # The sampling rate is the number of values (samples) recorded per second, it is set to
-    # 16000 for the encoder. Creating an array of length <sampling_rate> will always correspond
-    # to an audio of 1 second.
-    print("\tTesting the encoder...")
+    ## Executar um teste
+    print("Testando sua configuração com pequenas entradas.")
+    # Encaminhar uma forma de onda de áudio de zeros que dura 1 segundo. Observe como podemos obter a taxa de amostragem
+    # do codificador, que pode ser diferente.
+    # Se você não está familiarizado com áudio digital, saiba que ele é codificado como um array de floats
+    # (ou às vezes inteiros, mas principalmente floats neste projeto) variando de -1 a 1.
+    # A taxa de amostragem é o número de valores (amostras) gravados por segundo, é definida como
+    # 16000 para o codificador. Criar um array de comprimento <sampling_rate> sempre corresponderá
+    # a um áudio de 1 segundo.
+    print("\tTestando o codificador...")
     encoder.embed_utterance(np.zeros(encoder.sampling_rate))
 
-    # Create a dummy embedding. You would normally use the embedding that encoder.embed_utterance
-    # returns, but here we're going to make one ourselves just for the sake of showing that it's
-    # possible.
+    # Criar um embedding dummy. Normalmente você usaria o embedding que encoder.embed_utterance
+    # retorna, mas aqui vamos criar um nós mesmos apenas para mostrar que é
+    # possível.
     embed = np.random.rand(speaker_embedding_size)
-    # Embeddings are L2-normalized (this isn't important here, but if you want to make your own
-    # embeddings it will be).
+    # Embeddings são normalizados L2 (isso não é importante aqui, mas se você quiser criar seus próprios
+    # embeddings, será).
     embed /= np.linalg.norm(embed)
-    # The synthesizer can handle multiple inputs with batching. Let's create another embedding to
-    # illustrate that
+    # O sintetizador pode lidar com múltiplas entradas em lote. Vamos criar outro embedding para
+    # ilustrar isso
     embeds = [embed, np.zeros(speaker_embedding_size)]
-    texts = ["test 1", "test 2"]
-    print("\tTesting the synthesizer... (loading the model will output a lot of text)")
+    texts = ["teste 1", "teste 2"]
+    print("\tTestando o sintetizador... (carregar o modelo produzirá muito texto)")
     mels = synthesizer.synthesize_spectrograms(texts, embeds)
 
-    # The vocoder synthesizes one waveform at a time, but it's more efficient for long ones. We
-    # can concatenate the mel spectrograms to a single one.
+    # O vocoder sintetiza uma forma de onda por vez, mas é mais eficiente para as longas. Nós
+    # podemos concatenar os espectrogramas mel em um único.
     mel = np.concatenate(mels, axis=1)
-    # The vocoder can take a callback function to display the generation. More on that later. For
-    # now we'll simply hide it like this:
+    # O vocoder pode receber uma função de callback para exibir a geração. Mais sobre isso depois. Por
+    # enquanto, vamos simplesmente ocultá-lo assim:
     no_action = lambda *args: None
-    print("\tTesting the vocoder...")
-    # For the sake of making this test short, we'll pass a short target length. The target length
-    # is the length of the wav segments that are processed in parallel. E.g. for audio sampled
-    # at 16000 Hertz, a target length of 8000 means that the target audio will be cut in chunks of
-    # 0.5 seconds which will all be generated together. The parameters here are absurdly short, and
-    # that has a detrimental effect on the quality of the audio. The default parameters are
-    # recommended in general.
+    print("\tTestando o vocoder...")
+    # Para tornar este teste curto, passaremos um comprimento de destino curto. O comprimento do destino
+    # é o comprimento dos segmentos wav que são processados em paralelo. Por exemplo, para áudio amostrado
+    # a 16000 Hertz, um comprimento de destino de 8000 significa que o áudio de destino será cortado em pedaços de
+    # 0.5 segundos que serão todos gerados juntos. Os parâmetros aqui são absurdamente curtos, e
+    # isso tem um efeito prejudicial na qualidade do áudio. Os parâmetros padrão são
+    # recomendados em geral.
     vocoder.infer_waveform(mel, target=200, overlap=50, progress_callback=no_action)
 
-    print("All test passed! You can now synthesize speech.\n\n")
+    print("Todos os testes passaram! Agora você pode sintetizar fala.\n\n")
 
 
-    ## Interactive speech generation
-    print("This is a GUI-less example of interface to SV2TTS. The purpose of this script is to "
-          "show how you can interface this project easily with your own. See the source code for "
-          "an explanation of what is happening.\n")
+    ## Geração interativa de fala
+    print("Este é um exemplo de interface sem GUI para SV2TTS. O objetivo deste script é "
+          "mostrar como você pode interligar este projeto facilmente com o seu próprio. Veja o código-fonte para "
+          "uma explicação do que está acontecendo.\n")
 
-    print("Interactive generation loop")
+    print("Loop de geração interativa")
     num_generated = 0
     while True:
         try:
-            # Get the reference audio filepath
-            message = "Reference voice: enter an audio filepath of a voice to be cloned (mp3, " \
+            # Obter o caminho do arquivo de áudio de referência
+            message = "Voz de referência: insira um caminho de arquivo de áudio de uma voz a ser clonada (mp3, " \
                       "wav, m4a, flac, ...):\n"
-            in_fpath = Path(input(message).replace("\"", "").replace("\'", ""))
+            in_fpath = Path(input(message).replace("\"", "").replace("\\'", ""))
 
-            ## Computing the embedding
-            # First, we load the wav using the function that the speaker encoder provides. This is
-            # important: there is preprocessing that must be applied.
+            ## Calculando o embedding
+            # Primeiro, carregamos o wav usando a função que o codificador de locutor fornece. Isso é
+            # importante: há pré-processamento que deve ser aplicado.
 
-            # The following two methods are equivalent:
-            # - Directly load from the filepath:
+            # Os dois métodos a seguir são equivalentes:
+            # - Carregar diretamente do caminho do arquivo:
             preprocessed_wav = encoder.preprocess_wav(in_fpath)
-            # - If the wav is already loaded:
+            # - Se o wav já estiver carregado:
             original_wav, sampling_rate = librosa.load(str(in_fpath))
             preprocessed_wav = encoder.preprocess_wav(original_wav, sampling_rate)
-            print("Loaded file succesfully")
+            print("Arquivo carregado com sucesso")
 
-            # Then we derive the embedding. There are many functions and parameters that the
-            # speaker encoder interfaces. These are mostly for in-depth research. You will typically
-            # only use this function (with its default parameters):
+            # Então derivamos o embedding. Existem muitas funções e parâmetros que o
+            # codificador de locutor interfaceia. Estes são principalmente para pesquisa aprofundada. Você normalmente
+            # usará apenas esta função (com seus parâmetros padrão):
             embed = encoder.embed_utterance(preprocessed_wav)
-            print("Created the embedding")
+            print("Embedding criado")
 
 
-            ## Generating the spectrogram
-            text = input("Write a sentence (+-20 words) to be synthesized:\n")
+            ## Gerando o espectrograma
+            text = input("Escreva uma frase (+-20 palavras) para ser sintetizada:\n")
 
-            # If seed is specified, reset torch seed and force synthesizer reload
+            # Se a semente for especificada, redefina a semente do torch e force o recarregamento do sintetizador
             if args.seed is not None:
                 torch.manual_seed(args.seed)
                 synthesizer = Synthesizer(args.syn_model_fpath)
 
-            # The synthesizer works in batch, so you need to put your data in a list or numpy array
+            # O sintetizador funciona em lote, então você precisa colocar seus dados em uma lista ou array numpy
             texts = [text]
             embeds = [embed]
-            # If you know what the attention layer alignments are, you can retrieve them here by
-            # passing return_alignments=True
+            # Se você souber quais são os alinhamentos da camada de atenção, pode recuperá-los aqui
+            # passando return_alignments=True
             specs = synthesizer.synthesize_spectrograms(texts, embeds)
             spec = specs[0]
-            print("Created the mel spectrogram")
+            print("Espectrograma mel criado")
 
 
-            ## Generating the waveform
-            print("Synthesizing the waveform:")
+            ## Gerando a forma de onda
+            print("Sintetizando a forma de onda:")
 
-            # If seed is specified, reset torch seed and reload vocoder
+            # Se a semente for especificada, redefina a semente do torch e recarregue o vocoder
             if args.seed is not None:
                 torch.manual_seed(args.seed)
                 vocoder.load_model(args.voc_model_fpath)
 
-            # Synthesizing the waveform is fairly straightforward. Remember that the longer the
-            # spectrogram, the more time-efficient the vocoder.
+            # Sintetizar a forma de onda é bastante simples. Lembre-se de que quanto mais longo o
+            # espectrograma, mais eficiente em termos de tempo o vocoder.
             generated_wav = vocoder.infer_waveform(spec)
 
 
-            ## Post-generation
-            # There's a bug with sounddevice that makes the audio cut one second earlier, so we
-            # pad it.
+            ## Pós-geração
+            # Há um bug com sounddevice que faz com que o áudio corte um segundo antes, então nós
+            # o preenchemos.
             generated_wav = np.pad(generated_wav, (0, synthesizer.sample_rate), mode="constant")
 
-            # Trim excess silences to compensate for gaps in spectrograms (issue #53)
+            # Cortar silêncios em excesso para compensar lacunas nos espectrogramas (problema #53)
             generated_wav = encoder.preprocess_wav(generated_wav)
 
-            # Play the audio (non-blocking)
+            # Reproduzir o áudio (não bloqueante)
             if not args.no_sound:
                 import sounddevice as sd
                 try:
                     sd.stop()
                     sd.play(generated_wav, synthesizer.sample_rate)
                 except sd.PortAudioError as e:
-                    print("\nCaught exception: %s" % repr(e))
-                    print("Continuing without audio playback. Suppress this message with the \"--no_sound\" flag.\n")
+                    print("\nExceção capturada: %s" % repr(e))
+                    print("Continuando sem reprodução de áudio. Suprima esta mensagem com a flag \"--no_sound\".\n")
                 except:
                     raise
 
-            # Save it on the disk
+            # Salvar no disco
             filename = "demo_output_%02d.wav" % num_generated
             print(generated_wav.dtype)
             sf.write(filename, generated_wav.astype(np.float32), synthesizer.sample_rate)
             num_generated += 1
-            print("\nSaved output as %s\n\n" % filename)
+            print("\nSaída salva como %s\n\n" % filename)
 
 
         except Exception as e:
-            print("Caught exception: %s" % repr(e))
-            print("Restarting\n")
+            print("Exceção capturada: %s" % repr(e))
+            print("Reiniciando\n")

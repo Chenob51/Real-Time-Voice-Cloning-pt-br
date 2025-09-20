@@ -10,7 +10,7 @@ import struct
 try:
     import webrtcvad
 except:
-    warn("Unable to import 'webrtcvad'. This package enables noise removal and is recommended.")
+    warn("Não foi possível importar 'webrtcvad'. Este pacote permite a remoção de ruído e é recomendado.")
     webrtcvad=None
 
 int16_max = (2 ** 15) - 1
@@ -21,27 +21,27 @@ def preprocess_wav(fpath_or_wav: Union[str, Path, np.ndarray],
                    normalize: Optional[bool] = True,
                    trim_silence: Optional[bool] = True):
     """
-    Applies the preprocessing operations used in training the Speaker Encoder to a waveform 
-    either on disk or in memory. The waveform will be resampled to match the data hyperparameters.
+    Aplica as operações de pré-processamento usadas no treinamento do Codificador de Locutor a uma forma de onda
+    seja em disco ou na memória. A forma de onda será reamostrada para corresponder aos hiperparâmetros de dados.
 
-    :param fpath_or_wav: either a filepath to an audio file (many extensions are supported, not 
-    just .wav), either the waveform as a numpy array of floats.
-    :param source_sr: if passing an audio waveform, the sampling rate of the waveform before 
-    preprocessing. After preprocessing, the waveform's sampling rate will match the data 
-    hyperparameters. If passing a filepath, the sampling rate will be automatically detected and 
-    this argument will be ignored.
+    :param fpath_or_wav: um caminho de arquivo para um arquivo de áudio (muitas extensões são suportadas, não
+    apenas .wav), ou a forma de onda como um array numpy de floats.
+    :param source_sr: se passar uma forma de onda de áudio, a taxa de amostragem da forma de onda antes
+    do pré-processamento. Após o pré-processamento, a taxa de amostragem da forma de onda corresponderá aos hiperparâmetros
+    de dados. Se passar um caminho de arquivo, a taxa de amostragem será detectada automaticamente e
+    este argumento será ignorado.
     """
-    # Load the wav from disk if needed
+    # Carregar o wav do disco, se necessário
     if isinstance(fpath_or_wav, str) or isinstance(fpath_or_wav, Path):
         wav, source_sr = librosa.load(str(fpath_or_wav), sr=None)
     else:
         wav = fpath_or_wav
     
-    # Resample the wav if needed
+    # Reamostrar o wav, se necessário
     if source_sr is not None and source_sr != sampling_rate:
         wav = librosa.resample(wav, source_sr, sampling_rate)
         
-    # Apply the preprocessing: normalize volume and shorten long silences 
+    # Aplicar o pré-processamento: normalizar o volume e encurtar os silêncios longos
     if normalize:
         wav = normalize_volume(wav, audio_norm_target_dBFS, increase_only=True)
     if webrtcvad and trim_silence:
@@ -52,8 +52,8 @@ def preprocess_wav(fpath_or_wav: Union[str, Path, np.ndarray],
 
 def wav_to_mel_spectrogram(wav):
     """
-    Derives a mel spectrogram ready to be used by the encoder from a preprocessed audio waveform.
-    Note: this not a log-mel spectrogram.
+    Deriva um espectrograma mel pronto para ser usado pelo codificador a partir de uma forma de onda de áudio pré-processada.
+    Nota: este não é um espectrograma log-mel.
     """
     frames = librosa.feature.melspectrogram(
         wav,
@@ -67,22 +67,22 @@ def wav_to_mel_spectrogram(wav):
 
 def trim_long_silences(wav):
     """
-    Ensures that segments without voice in the waveform remain no longer than a 
-    threshold determined by the VAD parameters in params.py.
+    Garante que os segmentos sem voz na forma de onda não permaneçam mais longos que um
+    limiar determinado pelos parâmetros VAD em params.py.
 
-    :param wav: the raw waveform as a numpy array of floats 
-    :return: the same waveform with silences trimmed away (length <= original wav length)
+    :param wav: a forma de onda bruta como um array numpy de floats
+    :return: a mesma forma de onda com os silêncios aparados (comprimento <= comprimento original do wav)
     """
-    # Compute the voice detection window size
+    # Calcular o tamanho da janela de detecção de voz
     samples_per_window = (vad_window_length * sampling_rate) // 1000
     
-    # Trim the end of the audio to have a multiple of the window size
+    # Aparar o final do áudio para ter um múltiplo do tamanho da janela
     wav = wav[:len(wav) - (len(wav) % samples_per_window)]
     
-    # Convert the float waveform to 16-bit mono PCM
+    # Converter a forma de onda float para PCM mono de 16 bits
     pcm_wave = struct.pack("%dh" % len(wav), *(np.round(wav * int16_max)).astype(np.int16))
     
-    # Perform voice activation detection
+    # Realizar a detecção de ativação de voz
     voice_flags = []
     vad = webrtcvad.Vad(mode=3)
     for window_start in range(0, len(wav), samples_per_window):
@@ -91,7 +91,7 @@ def trim_long_silences(wav):
                                          sample_rate=sampling_rate))
     voice_flags = np.array(voice_flags)
     
-    # Smooth the voice detection with a moving average
+    # Suavizar a detecção de voz com uma média móvel
     def moving_average(array, width):
         array_padded = np.concatenate((np.zeros((width - 1) // 2), array, np.zeros(width // 2)))
         ret = np.cumsum(array_padded, dtype=float)
@@ -101,7 +101,7 @@ def trim_long_silences(wav):
     audio_mask = moving_average(voice_flags, vad_moving_average_width)
     audio_mask = np.round(audio_mask).astype(np.bool)
     
-    # Dilate the voiced regions
+    # Dilatar as regiões com voz
     audio_mask = binary_dilation(audio_mask, np.ones(vad_max_silence_length + 1))
     audio_mask = np.repeat(audio_mask, samples_per_window)
     
@@ -110,7 +110,7 @@ def trim_long_silences(wav):
 
 def normalize_volume(wav, target_dBFS, increase_only=False, decrease_only=False):
     if increase_only and decrease_only:
-        raise ValueError("Both increase only and decrease only are set")
+        raise ValueError("Tanto increase_only quanto decrease_only estão definidos")
     dBFS_change = target_dBFS - 10 * np.log10(np.mean(wav ** 2))
     if (dBFS_change < 0 and increase_only) or (dBFS_change > 0 and decrease_only):
         return wav

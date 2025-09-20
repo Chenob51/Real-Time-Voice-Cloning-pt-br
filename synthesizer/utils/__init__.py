@@ -43,3 +43,4 @@ class ValueWindow():
 
   def reset(self):
     self._values = []
+

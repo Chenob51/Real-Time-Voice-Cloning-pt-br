@@ -21,8 +21,8 @@
 # SOFTWARE.
 #
 #
-# This code was extracted from the logmmse package (https://pypi.org/project/logmmse/) and I
-# simply modified the interface to meet my needs.
+# Este código foi extraído do pacote logmmse (https://pypi.org/project/logmmse/) e eu
+# simplesmente modifiquei a interface para atender às minhas necessidades.
 
 
 import numpy as np
@@ -35,13 +35,13 @@ NoiseProfile = namedtuple("NoiseProfile", "sampling_rate window_size len1 len2 w
 
 def profile_noise(noise, sampling_rate, window_size=0):
     """
-    Creates a profile of the noise in a given waveform.
+    Cria um perfil do ruído em uma dada forma de onda.
     
-    :param noise: a waveform containing noise ONLY, as a numpy array of floats or ints. 
-    :param sampling_rate: the sampling rate of the audio
-    :param window_size: the size of the window the logmmse algorithm operates on. A default value 
-    will be picked if left as 0.
-    :return: a NoiseProfile object
+    :param noise: uma forma de onda contendo APENAS ruído, como um array numpy de floats ou ints. 
+    :param sampling_rate: a taxa de amostragem do áudio
+    :param window_size: o tamanho da janela em que o algoritmo logmmse opera. Um valor padrão 
+    será escolhido se deixado como 0.
+    :return: um objeto NoiseProfile
     """
     noise, dtype = to_float(noise)
     noise += np.finfo(np.float64).eps
@@ -71,16 +71,16 @@ def profile_noise(noise, sampling_rate, window_size=0):
 
 def denoise(wav, noise_profile: NoiseProfile, eta=0.15):
     """
-    Cleans the noise from a speech waveform given a noise profile. The waveform must have the 
-    same sampling rate as the one used to create the noise profile. 
+    Limpa o ruído de uma forma de onda de fala dado um perfil de ruído. A forma de onda deve ter a 
+    mesma taxa de amostragem que a usada para criar o perfil de ruído. 
     
-    :param wav: a speech waveform as a numpy array of floats or ints.
-    :param noise_profile: a NoiseProfile object that was created from a similar (or a segment of 
-    the same) waveform.
-    :param eta: voice threshold for noise update. While the voice activation detection value is 
-    below this threshold, the noise profile will be continuously updated throughout the audio. 
-    Set to 0 to disable updating the noise profile.
-    :return: the clean wav as a numpy array of floats or ints of the same length.
+    :param wav: uma forma de onda de fala como um array numpy de floats ou ints.
+    :param noise_profile: um objeto NoiseProfile que foi criado a partir de uma forma de onda similar (ou um segmento da 
+    mesma).
+    :param eta: limiar de voz para atualização de ruído. Enquanto o valor de detecção de ativação de voz estiver 
+    abaixo deste limiar, o perfil de ruído será continuamente atualizado ao longo do áudio. 
+    Defina como 0 para desabilitar a atualização do perfil de ruído.
+    :return: o wav limpo como um array numpy de floats ou ints do mesmo comprimento.
     """
     wav, dtype = to_float(wav)
     wav += np.finfo(np.float64).eps
@@ -133,21 +133,21 @@ def denoise(wav, noise_profile: NoiseProfile, eta=0.15):
     return output
 
 
-## Alternative VAD algorithm to webrctvad. It has the advantage of not requiring to install that 
-## darn package and it also works for any sampling rate. Maybe I'll eventually use it instead of 
-## webrctvad
+## Algoritmo VAD alternativo para webrtcvad. Tem a vantagem de não exigir a instalação desse 
+## pacote chato e também funciona para qualquer taxa de amostragem. Talvez eu o use eventualmente em vez de 
+## webrtcvad
 # def vad(wav, sampling_rate, eta=0.15, window_size=0):
 #     """
-#     TODO: fix doc
-#     Creates a profile of the noise in a given waveform.
+#     TODO: corrigir doc
+#     Cria um perfil do ruído em uma dada forma de onda.
 # 
-#     :param wav: a waveform containing noise ONLY, as a numpy array of floats or ints. 
-#     :param sampling_rate: the sampling rate of the audio
-#     :param window_size: the size of the window the logmmse algorithm operates on. A default value 
-#     will be picked if left as 0.
-#     :param eta: voice threshold for noise update. While the voice activation detection value is 
-#     below this threshold, the noise profile will be continuously updated throughout the audio. 
-#     Set to 0 to disable updating the noise profile.
+#     :param wav: uma forma de onda contendo APENAS ruído, como um array numpy de floats ou ints. 
+#     :param sampling_rate: a taxa de amostragem do áudio
+#     :param window_size: o tamanho da janela em que o algoritmo logmmse opera. Um valor padrão 
+#     será escolhido se deixado como 0.
+#     :param eta: limiar de voz para atualização de ruído. Enquanto o valor de detecção de ativação de voz estiver 
+#     abaixo deste limiar, o perfil de ruído será continuamente atualizado ao longo do áudio. 
+#     Defina como 0 para desabilitar a atualização do perfil de ruído.
 #     """
 #     wav, dtype = to_float(wav)
 #     wav += np.finfo(np.float64).eps
@@ -229,7 +229,7 @@ def to_float(_input):
         return _input / 32768., _input.dtype
     elif _input.dtype == np.int32:
         return _input / 2147483648., _input.dtype
-    raise ValueError('Unsupported wave file format')
+    raise ValueError("Formato de arquivo de onda não suportado")
 
 
 def from_float(_input, dtype):
@@ -244,4 +244,5 @@ def from_float(_input, dtype):
     elif dtype == np.int32:
         print(_input)
         return (_input * 2147483648).astype(np.int32)
-    raise ValueError('Unsupported wave file format')
+    raise ValueError("Formato de arquivo de onda não suportado")
+

@@ -27,35 +27,35 @@ colormap = np.array([
 
 class Visualizations:
     def __init__(self, env_name=None, update_every=10, server="http://localhost", disabled=False):
-        # Tracking data
+        # Rastreando dados
         self.last_update_timestamp = timer()
         self.update_every = update_every
         self.step_times = []
         self.losses = []
         self.eers = []
-        print("Updating the visualizations every %d steps." % update_every)
+        print("Atualizando as visualizações a cada %d passos." % update_every)
 
-        # If visdom is disabled TODO: use a better paradigm for that
+        # Se o visdom estiver desabilitado TODO: usar um paradigma melhor para isso
         self.disabled = disabled
         if self.disabled:
             return
 
-        # Set the environment name
+        # Define o nome do ambiente
         now = str(datetime.now().strftime("%d-%m %Hh%M"))
         if env_name is None:
             self.env_name = now
         else:
             self.env_name = "%s (%s)" % (env_name, now)
 
-        # Connect to visdom and open the corresponding window in the browser
+        # Conecta ao visdom e abre a janela correspondente no navegador
         try:
             self.vis = visdom.Visdom(server, env=self.env_name, raise_exceptions=True)
         except ConnectionError:
-            raise Exception("No visdom server detected. Run the command \"visdom\" in your CLI to "
-                            "start it.")
+            raise Exception("Nenhum servidor visdom detectado. Execute o comando \"visdom\" em seu CLI para "
+                            "iniciá-lo.")
         # webbrowser.open("http://localhost:8097/env/" + self.env_name)
 
-        # Create the windows
+        # Cria as janelas
         self.loss_win = None
         self.eer_win = None
         # self.lr_win = None
@@ -68,24 +68,24 @@ class Visualizations:
             return
         from encoder import params_data
         from encoder import params_model
-        param_string = "<b>Model parameters</b>:<br>"
+        param_string = "<b>Parâmetros do Modelo</b>:<br>"
         for param_name in (p for p in dir(params_model) if not p.startswith("__")):
             value = getattr(params_model, param_name)
             param_string += "\t%s: %s<br>" % (param_name, value)
-        param_string += "<b>Data parameters</b>:<br>"
+        param_string += "<b>Parâmetros de Dados</b>:<br>"
         for param_name in (p for p in dir(params_data) if not p.startswith("__")):
             value = getattr(params_data, param_name)
             param_string += "\t%s: %s<br>" % (param_name, value)
-        self.vis.text(param_string, opts={"title": "Parameters"})
+        self.vis.text(param_string, opts={"title": "Parâmetros"})
 
     def log_dataset(self, dataset: SpeakerVerificationDataset):
         if self.disabled:
             return
         dataset_string = ""
-        dataset_string += "<b>Speakers</b>: %s\n" % len(dataset.speakers)
+        dataset_string += "<b>Locutores</b>: %s\n" % len(dataset.speakers)
         dataset_string += "\n" + dataset.get_logs()
         dataset_string = dataset_string.replace("\n", "<br>")
-        self.vis.text(dataset_string, opts={"title": "Dataset"})
+        self.vis.text(dataset_string, opts={"title": "Conjunto de Dados"})
 
     def log_implementation(self, params):
         if self.disabled:
@@ -97,11 +97,11 @@ class Visualizations:
         self.implementation_string = implementation_string
         self.implementation_win = self.vis.text(
             implementation_string,
-            opts={"title": "Training implementation"}
+            opts={"title": "Implementação do Treinamento"}
         )
 
     def update(self, loss, eer, step):
-        # Update the tracking data
+        # Atualiza os dados de rastreamento
         now = timer()
         self.step_times.append(1000 * (now - self.last_update_timestamp))
         self.last_update_timestamp = now
@@ -109,12 +109,12 @@ class Visualizations:
         self.eers.append(eer)
         print(".", end="")
 
-        # Update the plots every <update_every> steps
+        # Atualiza os gráficos a cada <update_every> passos
         if step % self.update_every != 0:
             return
-        time_string = "Step time:  mean: %5dms  std: %5dms" % \
+        time_string = "Tempo do passo:  média: %5dms  desvio padrão: %5dms" % \
                       (int(np.mean(self.step_times)), int(np.std(self.step_times)))
-        print("\nStep %6d   Loss: %.4f   EER: %.4f   %s" %
+        print("\nPasso %6d   Perda: %.4f   EER: %.4f   %s" %
               (step, np.mean(self.losses), np.mean(self.eers), time_string))
         if not self.disabled:
             self.loss_win = self.vis.line(
@@ -123,10 +123,10 @@ class Visualizations:
                 win=self.loss_win,
                 update="append" if self.loss_win else None,
                 opts=dict(
-                    legend=["Avg. loss"],
-                    xlabel="Step",
-                    ylabel="Loss",
-                    title="Loss",
+                    legend=["Perda Média"],
+                    xlabel="Passo",
+                    ylabel="Perda",
+                    title="Perda",
                 )
             )
             self.eer_win = self.vis.line(
@@ -135,20 +135,20 @@ class Visualizations:
                 win=self.eer_win,
                 update="append" if self.eer_win else None,
                 opts=dict(
-                    legend=["Avg. EER"],
-                    xlabel="Step",
+                    legend=["EER Médio"],
+                    xlabel="Passo",
                     ylabel="EER",
-                    title="Equal error rate"
+                    title="Taxa de erro igual"
                 )
             )
             if self.implementation_win is not None:
                 self.vis.text(
                     self.implementation_string + ("<b>%s</b>" % time_string),
                     win=self.implementation_win,
-                    opts={"title": "Training implementation"},
+                    opts={"title": "Implementação do Treinamento"},
                 )
 
-        # Reset the tracking
+        # Reinicia o rastreamento
         self.losses.clear()
         self.eers.clear()
         self.step_times.clear()
@@ -167,7 +167,7 @@ class Visualizations:
         projected = reducer.fit_transform(embeds)
         plt.scatter(projected[:, 0], projected[:, 1], c=colors)
         plt.gca().set_aspect("equal", "datalim")
-        plt.title("UMAP projection (step %d)" % step)
+        plt.title("Projeção UMAP (passo %d)" % step)
         if not self.disabled:
             self.projection_win = self.vis.matplot(plt, win=self.projection_win)
         if out_fpath is not None:
@@ -177,3 +177,4 @@ class Visualizations:
     def save(self):
         if not self.disabled:
             self.vis.save([self.env_name])
+

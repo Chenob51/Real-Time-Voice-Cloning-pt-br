@@ -14,7 +14,7 @@ _valid_symbol_set = set(valid_symbols)
 
 
 class CMUDict:
-  """Thin wrapper around CMUDict data. http://www.speech.cs.cmu.edu/cgi-bin/cmudict"""
+  """Wrapper simples para dados CMUDict. http://www.speech.cs.cmu.edu/cgi-bin/cmudict"""
   def __init__(self, file_or_path, keep_ambiguous=True):
     if isinstance(file_or_path, str):
       with open(file_or_path, encoding="latin-1") as f:
@@ -31,7 +31,7 @@ class CMUDict:
 
 
   def lookup(self, word):
-    """Returns list of ARPAbet pronunciations of the given word."""
+    """Retorna uma lista de pronúncias ARPAbet da palavra dada."""
     return self._entries.get(word.upper())
 
 
@@ -60,3 +60,4 @@ def _get_pronunciation(s):
     if part not in _valid_symbol_set:
       return None
   return " ".join(parts)
+

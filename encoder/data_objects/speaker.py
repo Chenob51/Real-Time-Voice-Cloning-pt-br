@@ -2,7 +2,7 @@ from encoder.data_objects.random_cycler import RandomCycler
 from encoder.data_objects.utterance import Utterance
 from pathlib import Path
 
-# Contains the set of utterances of a single speaker
+# Contém o conjunto de declarações de um único locutor
 class Speaker:
     def __init__(self, root: Path):
         self.root = root
@@ -19,16 +19,16 @@ class Speaker:
                
     def random_partial(self, count, n_frames):
         """
-        Samples a batch of <count> unique partial utterances from the disk in a way that all 
-        utterances come up at least once every two cycles and in a random order every time.
+        Amostra um lote de <count> declarações parciais únicas do disco de forma que todas
+        as declarações apareçam pelo menos uma vez a cada dois ciclos e em ordem aleatória a cada vez.
         
-        :param count: The number of partial utterances to sample from the set of utterances from 
-        that speaker. Utterances are guaranteed not to be repeated if <count> is not larger than 
-        the number of utterances available.
-        :param n_frames: The number of frames in the partial utterance.
-        :return: A list of tuples (utterance, frames, range) where utterance is an Utterance, 
-        frames are the frames of the partial utterances and range is the range of the partial 
-        utterance with regard to the complete utterance.
+        :param count: O número de declarações parciais a serem amostradas do conjunto de declarações daquele
+        locutor. As declarações são garantidas de não serem repetidas se <count> não for maior que
+        o número de declarações disponíveis.
+        :param n_frames: O número de quadros na declaração parcial.
+        :return: Uma lista de tuplas (declaração, quadros, intervalo) onde declaração é uma Utterance,
+        quadros são os quadros das declarações parciais e intervalo é o intervalo da declaração parcial
+        em relação à declaração completa.
         """
         if self.utterances is None:
             self._load_utterances()
@@ -38,3 +38,4 @@ class Speaker:
         a = [(u,) + u.random_partial(n_frames) for u in utterances]
 
         return a
+

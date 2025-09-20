@@ -5,15 +5,15 @@ from encoder.params_data import partials_n_frames
 from torch.utils.data import Dataset, DataLoader
 from pathlib import Path
 
-# TODO: improve with a pool of speakers for data efficiency
+# TODO: melhorar com um pool de locutores para eficiência de dados
 
 class SpeakerVerificationDataset(Dataset):
     def __init__(self, datasets_root: Path):
         self.root = datasets_root
         speaker_dirs = [f for f in self.root.glob("*") if f.is_dir()]
         if len(speaker_dirs) == 0:
-            raise Exception("No speakers found. Make sure you are pointing to the directory "
-                            "containing all preprocessed speaker directories.")
+            raise Exception("Nenhum locutor encontrado. Certifique-se de que você está apontando para o diretório "
+                            "contendo todos os diretórios de locutores pré-processados.")
         self.speakers = [Speaker(speaker_dir) for speaker_dir in speaker_dirs]
         self.speaker_cycler = RandomCycler(self.speakers)
 

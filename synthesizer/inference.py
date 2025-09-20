@@ -17,34 +17,34 @@ class Synthesizer:
 
     def __init__(self, model_fpath: Path, verbose=True):
         """
-        The model isn't instantiated and loaded in memory until needed or until load() is called.
+        O modelo não é instanciado e carregado na memória até que seja necessário ou até que load() seja chamado.
 
-        :param model_fpath: path to the trained model file
-        :param verbose: if False, prints less information when using the model
+        :param model_fpath: caminho para o arquivo do modelo treinado
+        :param verbose: se False, imprime menos informações ao usar o modelo
         """
         self.model_fpath = model_fpath
         self.verbose = verbose
 
-        # Check for GPU
+        # Verifica por GPU
         if torch.cuda.is_available():
             self.device = torch.device("cuda")
         else:
             self.device = torch.device("cpu")
         if self.verbose:
-            print("Synthesizer using device:", self.device)
+            print("Sintetizador usando dispositivo:", self.device)
 
-        # Tacotron model will be instantiated later on first use.
+        # O modelo Tacotron será instanciado posteriormente no primeiro uso.
         self._model = None
 
     def is_loaded(self):
         """
-        Whether the model is loaded in memory.
+        Se o modelo está carregado na memória.
         """
         return self._model is not None
 
     def load(self):
         """
-        Instantiates and loads the model given the weights file that was passed in the constructor.
+        Instancia e carrega o modelo dado o arquivo de pesos que foi passado no construtor.
         """
         self._model = Tacotron(embed_dims=hparams.tts_embed_dims,
                                num_chars=len(symbols),
@@ -65,32 +65,32 @@ class Synthesizer:
         self._model.eval()
 
         if self.verbose:
-            print("Loaded synthesizer \"%s\" trained to step %d" % (self.model_fpath.name, self._model.state_dict()["step"]))
+            print("Sintetizador \"%s\" carregado e treinado até o passo %d" % (self.model_fpath.name, self._model.state_dict()["step"]))
 
     def synthesize_spectrograms(self, texts: List[str],
                                 embeddings: Union[np.ndarray, List[np.ndarray]],
                                 return_alignments=False):
         """
-        Synthesizes mel spectrograms from texts and speaker embeddings.
+        Sintetiza espectrogramas mel a partir de textos e embeddings de locutor.
 
-        :param texts: a list of N text prompts to be synthesized
-        :param embeddings: a numpy array or list of speaker embeddings of shape (N, 256)
-        :param return_alignments: if True, a matrix representing the alignments between the
-        characters
-        and each decoder output step will be returned for each spectrogram
-        :return: a list of N melspectrograms as numpy arrays of shape (80, Mi), where Mi is the
-        sequence length of spectrogram i, and possibly the alignments.
+        :param texts: uma lista de N prompts de texto a serem sintetizados
+        :param embeddings: um array numpy ou lista de embeddings de locutor com forma (N, 256)
+        :param return_alignments: se True, uma matriz representando os alinhamentos entre os
+        caracteres
+        e cada passo de saída do decodificador será retornado para cada espectrograma
+        :return: uma lista de N espectrogramas mel como arrays numpy com forma (80, Mi), onde Mi é o
+        comprimento da sequência do espectrograma i, e possivelmente os alinhamentos.
         """
-        # Load the model on the first request.
+        # Carrega o modelo na primeira requisição.
         if not self.is_loaded():
             self.load()
 
-        # Preprocess text inputs
+        # Pré-processa as entradas de texto
         inputs = [text_to_sequence(text.strip(), hparams.tts_cleaner_names) for text in texts]
         if not isinstance(embeddings, list):
             embeddings = [embeddings]
 
-        # Batch inputs
+        # Entradas em lote
         batched_inputs = [inputs[i:i+hparams.synthesis_batch_size]
                              for i in range(0, len(inputs), hparams.synthesis_batch_size)]
         batched_embeds = [embeddings[i:i+hparams.synthesis_batch_size]
@@ -99,39 +99,39 @@ class Synthesizer:
         specs = []
         for i, batch in enumerate(batched_inputs, 1):
             if self.verbose:
-                print(f"\n| Generating {i}/{len(batched_inputs)}")
+                print(f"\n| Gerando {i}/{len(batched_inputs)}")
 
-            # Pad texts so they are all the same length
+            # Preenche textos para que todos tenham o mesmo comprimento
             text_lens = [len(text) for text in batch]
             max_text_len = max(text_lens)
             chars = [pad1d(text, max_text_len) for text in batch]
             chars = np.stack(chars)
 
-            # Stack speaker embeddings into 2D array for batch processing
+            # Empilha embeddings de locutor em um array 2D para processamento em lote
             speaker_embeds = np.stack(batched_embeds[i-1])
 
-            # Convert to tensor
+            # Converte para tensor
             chars = torch.tensor(chars).long().to(self.device)
             speaker_embeddings = torch.tensor(speaker_embeds).float().to(self.device)
 
-            # Inference
+            # Inferência
             _, mels, alignments = self._model.generate(chars, speaker_embeddings)
             mels = mels.detach().cpu().numpy()
             for m in mels:
-                # Trim silence from end of each spectrogram
+                # Remove o silêncio do final de cada espectrograma
                 while np.max(m[:, -1]) < hparams.tts_stop_threshold:
                     m = m[:, :-1]
                 specs.append(m)
 
         if self.verbose:
-            print("\n\nDone.\n")
+            print("\n\nConcluído.\n")
         return (specs, alignments) if return_alignments else specs
 
     @staticmethod
     def load_preprocess_wav(fpath):
         """
-        Loads and preprocesses an audio file under the same conditions the audio files were used to
-        train the synthesizer.
+        Carrega e pré-processa um arquivo de áudio sob as mesmas condições em que os arquivos de áudio foram usados para
+        treinar o sintetizador.
         """
         wav = librosa.load(str(fpath), hparams.sample_rate)[0]
         if hparams.rescale:
@@ -141,8 +141,8 @@ class Synthesizer:
     @staticmethod
     def make_spectrogram(fpath_or_wav: Union[str, Path, np.ndarray]):
         """
-        Creates a mel spectrogram from an audio file in the same manner as the mel spectrograms that
-        were fed to the synthesizer when training.
+        Cria um espectrograma mel a partir de um arquivo de áudio da mesma maneira que os espectrogramas mel que
+        foram alimentados ao sintetizador durante o treinamento.
         """
         if isinstance(fpath_or_wav, str) or isinstance(fpath_or_wav, Path):
             wav = Synthesizer.load_preprocess_wav(fpath_or_wav)
@@ -155,11 +155,12 @@ class Synthesizer:
     @staticmethod
     def griffin_lim(mel):
         """
-        Inverts a mel spectrogram using Griffin-Lim. The mel spectrogram is expected to have been built
-        with the same parameters present in hparams.py.
+        Inverte um espectrograma mel usando Griffin-Lim. Espera-se que o espectrograma mel tenha sido construído
+        com os mesmos parâmetros presentes em hparams.py.
         """
         return audio.inv_mel_spectrogram(mel, hparams)
 
 
 def pad1d(x, max_len, pad_value=0):
     return np.pad(x, (0, max_len - len(x)), mode="constant", constant_values=pad_value)
+

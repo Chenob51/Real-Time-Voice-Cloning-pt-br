@@ -9,29 +9,30 @@ from utils.default_models import ensure_default_models
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(
-        description="Runs the toolbox.",
+        description="Executa a toolbox.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter
     )
 
     parser.add_argument("-d", "--datasets_root", type=Path, help= \
-        "Path to the directory containing your datasets. See toolbox/__init__.py for a list of "
-        "supported datasets.", default=None)
+        "Caminho para o diretório contendo seus conjuntos de dados. Veja toolbox/__init__.py para uma lista de "
+        "conjuntos de dados suportados.", default=None)
     parser.add_argument("-m", "--models_dir", type=Path, default="saved_models",
-                        help="Directory containing all saved models")
+                        help="Diretório contendo todos os modelos salvos")
     parser.add_argument("--cpu", action="store_true", help=\
-        "If True, all inference will be done on CPU")
+        "Se True, toda a inferência será feita na CPU")
     parser.add_argument("--seed", type=int, default=None, help=\
-        "Optional random number seed value to make toolbox deterministic.")
+        "Valor de semente de número aleatório opcional para tornar a toolbox determinística.")
     args = parser.parse_args()
     arg_dict = vars(args)
     print_args(args, parser)
 
-    # Hide GPUs from Pytorch to force CPU processing
+    # Ocultar GPUs do Pytorch para forçar o processamento da CPU
     if arg_dict.pop("cpu"):
         os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
 
-    # Remind the user to download pretrained models if needed
+    # Lembrar o usuário de baixar modelos pré-treinados se necessário
     ensure_default_models(args.models_dir)
 
-    # Launch the toolbox
+    # Iniciar a toolbox
     Toolbox(**arg_dict)
+

@@ -14,7 +14,7 @@ class Profiler:
         if self.disabled:
             return
         
-        # Log the time needed to execute that function
+        # Registra o tempo necessário para executar essa função
         if not name in self.logs:
             self.logs[name] = []
         if len(self.logs[name]) >= self.summarize_every:
@@ -34,12 +34,12 @@ class Profiler:
     def summarize(self):
         n = max(map(len, self.logs.values()))
         assert n == self.summarize_every
-        print("\nAverage execution time over %d steps:" % n)
+        print("\nTempo médio de execução em %d passos:" % n)
 
         name_msgs = ["%s (%d/%d):" % (name, len(deltas), n) for name, deltas in self.logs.items()]
         pad = max(map(len, name_msgs))
         for name_msg, deltas in zip(name_msgs, self.logs.values()):
-            print("  %s  mean: %4.0fms   std: %4.0fms" % 
+            print("  %s  média: %4.0fms   desvio padrão: %4.0fms" % 
                   (name_msg.ljust(pad), np.mean(deltas) * 1000, np.std(deltas) * 1000))
         print("", flush=True)    
         

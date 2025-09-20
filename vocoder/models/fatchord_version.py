@@ -88,16 +88,16 @@ class UpsampleNetwork(nn.Module):
 class WaveRNN(nn.Module):
     def __init__(self, rnn_dims, fc_dims, bits, pad, upsample_factors,
                  feat_dims, compute_dims, res_out_dims, res_blocks,
-                 hop_length, sample_rate, mode='RAW'):
+                 hop_length, sample_rate, mode=\'RAW\'):
         super().__init__()
         self.mode = mode
         self.pad = pad
-        if self.mode == 'RAW' :
+        if self.mode == \'RAW\' :
             self.n_classes = 2 ** bits
-        elif self.mode == 'MOL' :
+        elif self.mode == \'MOL\' :
             self.n_classes = 30
         else :
-            RuntimeError("Unknown model mode value - ", self.mode)
+            RuntimeError("Valor de modo de modelo desconhecido - ", self.mode)
 
         self.rnn_dims = rnn_dims
         self.aux_dims = res_out_dims // 4
@@ -151,7 +151,7 @@ class WaveRNN(nn.Module):
         return self.fc3(x)
 
     def generate(self, mels, batched, target, overlap, mu_law, progress_callback=None):
-        mu_law = mu_law if self.mode == 'RAW' else False
+        mu_law = mu_law if self.mode == \'RAW\' else False
         progress_callback = progress_callback or self.gen_display
 
         self.eval()
@@ -166,7 +166,7 @@ class WaveRNN(nn.Module):
             else:
                 mels = mels.cpu()
             wave_len = (mels.size(-1) - 1) * self.hop_length
-            mels = self.pad_tensor(mels.transpose(1, 2), pad=self.pad, side='both')
+            mels = self.pad_tensor(mels.transpose(1, 2), pad=self.pad, side=\'both\')
             mels, aux = self.upsample(mels.transpose(1, 2))
 
             if batched:
@@ -210,7 +210,7 @@ class WaveRNN(nn.Module):
 
                 logits = self.fc3(x)
 
-                if self.mode == 'MOL':
+                if self.mode == \'MOL\':
                     sample = sample_from_discretized_mix_logistic(logits.unsqueeze(0).transpose(1, 2))
                     output.append(sample.view(-1))
                     if torch.cuda.is_available():
@@ -219,7 +219,7 @@ class WaveRNN(nn.Module):
                     else:
                         x = sample.transpose(0, 1)
 
-                elif self.mode == 'RAW' :
+                elif self.mode == \'RAW\' :
                     posterior = F.softmax(logits, dim=1)
                     distrib = torch.distributions.Categorical(posterior)
 
@@ -227,7 +227,7 @@ class WaveRNN(nn.Module):
                     output.append(sample)
                     x = sample.unsqueeze(-1)
                 else:
-                    raise RuntimeError("Unknown model mode value - ", self.mode)
+                    raise RuntimeError("Valor de modo de modelo desconhecido - ", self.mode)
 
                 if i % 100 == 0:
                     gen_rate = (i + 1) / (time.time() - start) * b_size / 1000
@@ -247,7 +247,7 @@ class WaveRNN(nn.Module):
         if hp.apply_preemphasis:
             output = de_emphasis(output)
 
-        # Fade-out at the end to avoid signal cutting out suddenly
+        # Fade-out no final para evitar que o sinal seja cortado abruptamente
         fade_out = np.linspace(1, 0, 20 * self.hop_length)
         output = output[:wave_len]
         output[-20 * self.hop_length:] *= fade_out
@@ -259,7 +259,7 @@ class WaveRNN(nn.Module):
 
     def gen_display(self, i, seq_len, b_size, gen_rate):
         pbar = progbar(i, seq_len)
-        msg = f'| {pbar} {i*b_size}/{seq_len*b_size} | Batch Size: {b_size} | Gen Rate: {gen_rate:.1f}kHz | '
+        msg = f\'| {pbar} {i*b_size}/{seq_len*b_size} | Tamanho do Lote: {b_size} | Taxa de Geração: {gen_rate:.1f}kHz | \'
         stream(msg)
 
     def get_gru_cell(self, gru):
@@ -270,31 +270,31 @@ class WaveRNN(nn.Module):
         gru_cell.bias_ih.data = gru.bias_ih_l0.data
         return gru_cell
 
-    def pad_tensor(self, x, pad, side='both'):
-        # NB - this is just a quick method i need right now
-        # i.e., it won't generalise to other shapes/dims
+    def pad_tensor(self, x, pad, side=\'both\'):
+        # NB - este é apenas um método rápido que preciso agora
+        # ou seja, não generalizará para outras formas/dimensões
         b, t, c = x.size()
-        total = t + 2 * pad if side == 'both' else t + pad
+        total = t + 2 * pad if side == \'both\' else t + pad
         if torch.cuda.is_available():
             padded = torch.zeros(b, total, c).cuda()
         else:
             padded = torch.zeros(b, total, c).cpu()
-        if side == 'before' or side == 'both':
+        if side == \'before\' or side == \'both\':
             padded[:, pad:pad + t, :] = x
-        elif side == 'after':
+        elif side == \'after\':
             padded[:, :t, :] = x
         return padded
 
     def fold_with_overlap(self, x, target, overlap):
 
-        ''' Fold the tensor with overlap for quick batched inference.
-            Overlap will be used for crossfading in xfade_and_unfold()
+        \'\'\' Dobra o tensor com sobreposição para inferência em lote rápida.
+            A sobreposição será usada para crossfading em xfade_and_unfold()
 
         Args:
-            x (tensor)    : Upsampled conditioning features.
+            x (tensor)    : Características de condicionamento upsampled.
                             shape=(1, timesteps, features)
-            target (int)  : Target timesteps for each index of batch
-            overlap (int) : Timesteps for both xfade and rnn warmup
+            target (int)  : Timesteps alvo para cada índice do lote
+            overlap (int) : Timesteps para xfade e aquecimento do rnn
 
         Return:
             (tensor) : shape=(num_folds, target + 2 * overlap, features)
@@ -302,34 +302,34 @@ class WaveRNN(nn.Module):
         Details:
             x = [[h1, h2, ... hn]]
 
-            Where each h is a vector of conditioning features
+            Onde cada h é um vetor de características de condicionamento
 
-            Eg: target=2, overlap=1 with x.size(1)=10
+            Ex: target=2, overlap=1 com x.size(1)=10
 
             folded = [[h1, h2, h3, h4],
                       [h4, h5, h6, h7],
                       [h7, h8, h9, h10]]
-        '''
+        \'\'\'
 
         _, total_len, features = x.size()
 
-        # Calculate variables needed
+        # Calcula as variáveis necessárias
         num_folds = (total_len - overlap) // (target + overlap)
         extended_len = num_folds * (overlap + target) + overlap
         remaining = total_len - extended_len
 
-        # Pad if some time steps poking out
+        # Preenche se alguns timesteps estiverem sobrando
         if remaining != 0:
             num_folds += 1
             padding = target + 2 * overlap - remaining
-            x = self.pad_tensor(x, padding, side='after')
+            x = self.pad_tensor(x, padding, side=\'after\')
 
         if torch.cuda.is_available():
             folded = torch.zeros(num_folds, target + 2 * overlap, features).cuda()
         else:
             folded = torch.zeros(num_folds, target + 2 * overlap, features).cpu()
 
-        # Get the values for the folded tensor
+        # Obtém os valores para o tensor dobrado
         for i in range(num_folds):
             start = i * (target + overlap)
             end = start + target + 2 * overlap
@@ -339,16 +339,16 @@ class WaveRNN(nn.Module):
 
     def xfade_and_unfold(self, y, target, overlap):
 
-        ''' Applies a crossfade and unfolds into a 1d array.
+        \'\'\' Aplica um crossfade e desdobra em um array 1d.
 
         Args:
-            y (ndarry)    : Batched sequences of audio samples
+            y (ndarry)    : Sequências em lote de amostras de áudio
                             shape=(num_folds, target + 2 * overlap)
                             dtype=np.float64
-            overlap (int) : Timesteps for both xfade and rnn warmup
+            overlap (int) : Timesteps para xfade e aquecimento do rnn
 
         Return:
-            (ndarry) : audio samples in a 1d array
+            (ndarry) : amostras de áudio em um array 1d
                        shape=(total_len)
                        dtype=np.float64
 
@@ -357,43 +357,43 @@ class WaveRNN(nn.Module):
                  [seq2],
                  [seq3]]
 
-            Apply a gain envelope at both ends of the sequences
+            Aplica um envelope de ganho em ambas as extremidades das sequências
 
             y = [[seq1_in, seq1_target, seq1_out],
                  [seq2_in, seq2_target, seq2_out],
                  [seq3_in, seq3_target, seq3_out]]
 
-            Stagger and add up the groups of samples:
+            Escalona e soma os grupos de amostras:
 
             [seq1_in, seq1_target, (seq1_out + seq2_in), seq2_target, ...]
 
-        '''
+        \'\'\'
 
         num_folds, length = y.shape
         target = length - 2 * overlap
         total_len = num_folds * (target + overlap) + overlap
 
-        # Need some silence for the rnn warmup
+        # Precisa de algum silêncio para o aquecimento do rnn
         silence_len = overlap // 2
         fade_len = overlap - silence_len
         silence = np.zeros((silence_len), dtype=np.float64)
 
-        # Equal power crossfade
+        # Crossfade de potência igual
         t = np.linspace(-1, 1, fade_len, dtype=np.float64)
         fade_in = np.sqrt(0.5 * (1 + t))
         fade_out = np.sqrt(0.5 * (1 - t))
 
-        # Concat the silence to the fades
+        # Concatena o silêncio aos fades
         fade_in = np.concatenate([silence, fade_in])
         fade_out = np.concatenate([fade_out, silence])
 
-        # Apply the gain to the overlap samples
+        # Aplica o ganho às amostras de sobreposição
         y[:, :overlap] *= fade_in
         y[:, -overlap:] *= fade_out
 
         unfolded = np.zeros((total_len), dtype=np.float64)
 
-        # Loop to add up all the samples
+        # Loop para somar todas as amostras
         for i in range(num_folds):
             start = i * (target + overlap)
             end = start + target + 2 * overlap
@@ -406,10 +406,10 @@ class WaveRNN(nn.Module):
 
     def checkpoint(self, model_dir, optimizer) :
         k_steps = self.get_step() // 1000
-        self.save(model_dir.joinpath("checkpoint_%dk_steps.pt" % k_steps), optimizer)
+        self.save(model_dir.join(f"checkpoint_{k_steps}k_steps.pt"), optimizer)
 
     def log(self, path, msg) :
-        with open(path, 'a') as f:
+        with open(path, \'a\') as f:
             print(msg, file=f)
 
     def load(self, path, optimizer) :
@@ -418,7 +418,7 @@ class WaveRNN(nn.Module):
             self.load_state_dict(checkpoint["model_state"])
             optimizer.load_state_dict(checkpoint["optimizer_state"])
         else:
-            # Backwards compatibility
+            # Compatibilidade com versões anteriores
             self.load_state_dict(checkpoint)
 
     def save(self, path, optimizer) :
@@ -431,4 +431,5 @@ class WaveRNN(nn.Module):
         parameters = filter(lambda p: p.requires_grad, self.parameters())
         parameters = sum([np.prod(p.size()) for p in parameters]) / 1_000_000
         if print_out :
-            print('Trainable Parameters: %.3fM' % parameters)
+            print(\'Parâmetros treináveis: %.3fM\' % parameters)
+

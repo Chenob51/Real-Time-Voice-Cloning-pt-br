@@ -2,16 +2,16 @@ import random
 
 class RandomCycler:
     """
-    Creates an internal copy of a sequence and allows access to its items in a constrained random 
-    order. For a source sequence of n items and one or several consecutive queries of a total 
-    of m items, the following guarantees hold (one implies the other):
-        - Each item will be returned between m // n and ((m - 1) // n) + 1 times.
-        - Between two appearances of the same item, there may be at most 2 * (n - 1) other items.
+    Cria uma cópia interna de uma sequência e permite o acesso aos seus itens em uma ordem aleatória restrita.
+    Para uma sequência de origem de n itens e uma ou várias consultas consecutivas de um total de m itens,
+    as seguintes garantias são válidas (uma implica a outra):
+        - Cada item será retornado entre m // n e ((m - 1) // n) + 1 vezes.
+        - Entre duas aparições do mesmo item, pode haver no máximo 2 * (n - 1) outros itens.
     """
     
     def __init__(self, source):
         if len(source) == 0:
-            raise Exception("Can't create RandomCycler from an empty collection")
+            raise Exception("Não é possível criar RandomCycler a partir de uma coleção vazia")
         self.all_items = list(source)
         self.next_items = []
     
@@ -34,4 +34,5 @@ class RandomCycler:
     
     def __next__(self):
         return self.sample(1)[0]
+
 

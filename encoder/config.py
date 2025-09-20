@@ -42,4 +42,5 @@ other_datasets = [
     "VCTK-Corpus/wav48",
 ]
 
-anglophone_nationalites = ["australia", "canada", "ireland", "uk", "usa"]
+anglophone_nationalites = ["australia", "canada", "ireland", "uk", "usa"] # Traduzido: "Reino Unido", "usa" # Traduzido: "EUA"]
+

@@ -15,14 +15,14 @@ def stream(message) :
     try:
         sys.stdout.write("\r{%s}" % message)
     except:
-        #Remove non-ASCII characters from message
+        # Remove caracteres não-ASCII da mensagem
         message = ''.join(i for i in message if ord(i)<128)
         sys.stdout.write("\r{%s}" % message)
 
 
 def simple_table(item_tuples) :
 
-    border_pattern = '+---------------------------------------'
+    border_pattern = '+--------------------------------------'
     whitespace = '                                            '
 
     headings, cells, = [], []

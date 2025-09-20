@@ -9,7 +9,7 @@ def load_model(weights_fpath, verbose=True):
     global _model, _device
     
     if verbose:
-        print("Building Wave-RNN")
+        print("Construindo Wave-RNN")
     _model = WaveRNN(
         rnn_dims=hp.voc_rnn_dims,
         fc_dims=hp.voc_fc_dims,
@@ -27,14 +27,14 @@ def load_model(weights_fpath, verbose=True):
 
     if torch.cuda.is_available():
         _model = _model.cuda()
-        _device = torch.device('cuda')
+        _device = torch.device("cuda")
     else:
-        _device = torch.device('cpu')
+        _device = torch.device("cpu")
     
     if verbose:
-        print("Loading model weights at %s" % weights_fpath)
+        print("Carregando pesos do modelo em %s" % weights_fpath)
     checkpoint = torch.load(weights_fpath, _device)
-    _model.load_state_dict(checkpoint['model_state'])
+    _model.load_state_dict(checkpoint["model_state"])
     _model.eval()
 
 
@@ -45,8 +45,8 @@ def is_loaded():
 def infer_waveform(mel, normalize=True,  batched=True, target=8000, overlap=800, 
                    progress_callback=None):
     """
-    Infers the waveform of a mel spectrogram output by the synthesizer (the format must match 
-    that of the synthesizer!)
+    Inferência da forma de onda de um espectrograma mel gerado pelo sintetizador (o formato deve corresponder 
+    ao do sintetizador!)
     
     :param normalize:  
     :param batched: 
@@ -55,10 +55,11 @@ def infer_waveform(mel, normalize=True,  batched=True, target=8000, overlap=800,
     :return: 
     """
     if _model is None:
-        raise Exception("Please load Wave-RNN in memory before using it")
+        raise Exception("Por favor, carregue o Wave-RNN na memória antes de usá-lo")
     
     if normalize:
         mel = mel / hp.mel_max_abs_value
     mel = torch.from_numpy(mel[None, ...])
     wav = _model.generate(mel, batched, target, overlap, hp.mu_law, progress_callback)
     return wav
+

@@ -11,7 +11,7 @@ def load_wav(path, sr):
 
 def save_wav(wav, path, sr):
     wav *= 32767 / max(0.01, np.max(np.abs(wav)))
-    #proposed by @dsmiller
+    #proposto por @dsmiller
     wavfile.write(path, sr, wav.astype(np.int16))
 
 def save_wavenet_wav(wav, path, sr):
@@ -27,7 +27,7 @@ def inv_preemphasis(wav, k, inv_preemphasize=True):
         return signal.lfilter([1], [1, -k], wav)
     return wav
 
-#From https://github.com/r9y9/wavenet_vocoder/blob/master/audio.py
+#De https://github.com/r9y9/wavenet_vocoder/blob/master/audio.py
 def start_and_end_indices(quantized, silence_threshold=2):
     for start in range(quantized.size):
         if abs(quantized[start] - 127) > silence_threshold:
@@ -65,13 +65,13 @@ def melspectrogram(wav, hparams):
     return S
 
 def inv_linear_spectrogram(linear_spectrogram, hparams):
-    """Converts linear spectrogram to waveform using librosa"""
+    """Converte espectrograma linear para forma de onda usando librosa"""
     if hparams.signal_normalization:
         D = _denormalize(linear_spectrogram, hparams)
     else:
         D = linear_spectrogram
     
-    S = _db_to_amp(D + hparams.ref_level_db) #Convert back to linear
+    S = _db_to_amp(D + hparams.ref_level_db) #Converte de volta para linear
     
     if hparams.use_lws:
         processor = _lws_processor(hparams)
@@ -82,13 +82,13 @@ def inv_linear_spectrogram(linear_spectrogram, hparams):
         return inv_preemphasis(_griffin_lim(S ** hparams.power, hparams), hparams.preemphasis, hparams.preemphasize)
 
 def inv_mel_spectrogram(mel_spectrogram, hparams):
-    """Converts mel spectrogram to waveform using librosa"""
+    """Converte espectrograma mel para forma de onda usando librosa"""
     if hparams.signal_normalization:
         D = _denormalize(mel_spectrogram, hparams)
     else:
         D = mel_spectrogram
     
-    S = _mel_to_linear(_db_to_amp(D + hparams.ref_level_db), hparams)  # Convert back to linear
+    S = _mel_to_linear(_db_to_amp(D + hparams.ref_level_db), hparams)  # Converte de volta para linear
     
     if hparams.use_lws:
         processor = _lws_processor(hparams)
@@ -103,8 +103,8 @@ def _lws_processor(hparams):
     return lws.lws(hparams.n_fft, get_hop_size(hparams), fftsize=hparams.win_size, mode="speech")
 
 def _griffin_lim(S, hparams):
-    """librosa implementation of Griffin-Lim
-    Based on https://github.com/librosa/librosa/issues/434
+    """Implementação librosa de Griffin-Lim
+    Baseado em https://github.com/librosa/librosa/issues/434
     """
     angles = np.exp(2j * np.pi * np.random.rand(*S.shape))
     S_complex = np.abs(S).astype(np.complex)
@@ -124,9 +124,9 @@ def _istft(y, hparams):
     return librosa.istft(y, hop_length=get_hop_size(hparams), win_length=hparams.win_size)
 
 ##########################################################
-#Those are only correct when using lws!!! (This was messing with Wavenet quality for a long time!)
+#Estes estão corretos apenas ao usar lws!!! (Isso estava atrapalhando a qualidade do Wavenet por muito tempo!)
 def num_frames(length, fsize, fshift):
-    """Compute number of time frames of spectrogram
+    """Calcula o número de quadros de tempo do espectrograma
     """
     pad = (fsize - fshift)
     if length % fshift == 0:
@@ -137,7 +137,7 @@ def num_frames(length, fsize, fshift):
 
 
 def pad_lr(x, fsize, fshift):
-    """Compute left and right padding
+    """Calcula o preenchimento esquerdo e direito
     """
     M = num_frames(len(x), fsize, fshift)
     pad = (fsize - fshift)
@@ -145,11 +145,11 @@ def pad_lr(x, fsize, fshift):
     r = (M - 1) * fshift + fsize - T
     return pad, pad + r
 ##########################################################
-#Librosa correct padding
+#Preenchimento correto do Librosa
 def librosa_pad_lr(x, fsize, fshift):
     return 0, (x.shape[0] // fshift + 1) * fshift - x.shape[0]
 
-# Conversions
+# Conversões
 _mel_basis = None
 _inv_mel_basis = None
 
@@ -204,3 +204,4 @@ def _denormalize(D, hparams):
         return (((D + hparams.max_abs_value) * -hparams.min_level_db / (2 * hparams.max_abs_value)) + hparams.min_level_db)
     else:
         return ((D * -hparams.min_level_db / hparams.max_abs_value) + hparams.min_level_db)
+

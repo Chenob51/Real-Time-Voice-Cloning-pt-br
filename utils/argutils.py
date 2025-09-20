@@ -2,7 +2,7 @@ from pathlib import Path
 import numpy as np
 import argparse
 
-_type_priorities = [    # In decreasing order
+_type_priorities = [    # Em ordem decrescente
     Path,
     str,
     int,
@@ -32,7 +32,7 @@ def print_args(args: argparse.Namespace, parser=None):
     indices = np.lexsort((list(args.keys()), priorities))
     items = list(args.items())
     
-    print("Arguments:")
+    print("Argumentos:")
     for i in indices:
         param, value = items[i]
         print("    {0}:{1}{2}".format(param, ' ' * (pad - len(param)), value))
